@@ -9,6 +9,7 @@ import { I18nService, Lang } from '../core/i18n.service';
 import { MOD_BY_ID, NAV_GROUPS, NAV_ICONS, RECENT_MODS_KEY } from '../core/nav-items';
 import { guideHrefForRole } from '../core/role-guide';
 import { NativePlatformService } from '../core/native-platform.service';
+import { MyMailboxApi } from '../features/my-mailbox/my-mailbox.api';
 
 const NAV_COLLAPSE_KEY = 'bbc.nav.collapsed';
 
@@ -61,6 +62,15 @@ const NAV_COLLAPSE_KEY = 'bbc.nav.collapsed';
             </button>
           }
         </div>
+
+        @if (hasMailbox()) {
+          <a routerLink="/my-mailbox"
+            title="{{ fr() ? 'Ma messagerie' : 'My mailbox' }}"
+            class="hidden lg:inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-white/10 hover:bg-white/20 transition text-[11px] font-bold">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+            {{ fr() ? 'Messagerie' : 'Mail' }}
+          </a>
+        }
 
         <a [href]="helpHref()" target="_blank" rel="noopener"
           title="{{ fr() ? 'Guide utilisateur' : 'User guide' }}"
@@ -155,6 +165,9 @@ export class ShellComponent implements OnDestroy {
   private router = inject(Router);
   private document = inject(DOCUMENT);
   protected native = inject(NativePlatformService);
+  private mailboxApi = inject(MyMailboxApi);
+  /** Shows the « Messagerie » header link for accounts with a professional mailbox. */
+  protected hasMailbox = signal(false);
   private unregisterNativeBack: () => void = () => undefined;
   private routerSubscription = Subscription.EMPTY;
   private readonly resizeHandler = (): void => this.isMobile.set(window.innerWidth < 1024);
@@ -255,6 +268,7 @@ export class ShellComponent implements OnDestroy {
     if (typeof window !== 'undefined') {
       window.addEventListener('resize', this.resizeHandler);
     }
+    this.mailboxApi.summary().subscribe((m) => this.hasMailbox.set(!!m.available));
     // Close the mobile drawer + record the visited module on every navigation.
     this.routerSubscription = this.router.events.subscribe((e) => {
       if (e instanceof NavigationEnd) {

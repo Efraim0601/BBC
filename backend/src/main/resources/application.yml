@@ -63,6 +63,13 @@ bbc:
     school-name: ${BBC_SCHOOL_NAME:Mon établissement}
     school-code: ${BBC_SCHOOL_CODE:SCHOOL}
     year-label: ${BBC_YEAR_LABEL:2025-2026}
+  # Messagerie professionnelle (Mailcow) — page « Ma messagerie ».
+  # Laisser api-url / api-key vides désactive la fonction (environnements sans Mailcow).
+  mailbox:
+    api-url: ${BBC_MAILBOX_API_URL:}
+    api-key: ${BBC_MAILBOX_API_KEY:}
+    webmail-url: ${BBC_MAILBOX_WEBMAIL_URL:}
+    server-host: ${BBC_MAILBOX_SERVER_HOST:}
   documents:
     storage-path: ${BBC_DOCUMENT_STORAGE:/data/documents}
   # Never enable this in a production profile. The isolated acceptance
