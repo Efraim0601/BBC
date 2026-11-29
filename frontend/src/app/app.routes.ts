@@ -35,6 +35,12 @@ export const routes: Routes = [
         loadComponent: () => import('./layout/apps-home').then((m) => m.AppsHomeComponent),
       },
       {
+        // Personal page, open to every signed-in user (the API answers
+        // "no mailbox" for accounts without a professional address).
+        path: 'my-mailbox',
+        loadComponent: () => import('./features/my-mailbox/my-mailbox').then((m) => m.MyMailboxComponent),
+      },
+      {
         path: 'dashboard',
         canActivate: [permissionGuard('dashboard')],
         loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.DashboardComponent),

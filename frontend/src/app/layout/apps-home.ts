@@ -8,6 +8,7 @@ import { StudentApi } from '../features/students/students.api';
 import { AttendanceApi } from '../features/attendance/attendance.api';
 import { FinanceApi } from '../features/finance/finance.api';
 import { KpiComponent } from '../core/ui';
+import { MailboxView, MyMailboxApi } from '../features/my-mailbox/my-mailbox.api';
 
 const fmtMoney = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} FCFA`;
 
@@ -47,6 +48,31 @@ const fmtMoney = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} FCFA`;
       </div>
 
       <div class="max-w-5xl">
+        <!-- Ma messagerie : shown only to accounts with a professional mailbox -->
+        @if (mailbox()?.available) {
+          <section class="mb-8 rounded-2xl border bg-white shadow-card p-4 sm:p-5 flex flex-wrap items-center gap-4"
+            [class]="mailbox()!.mustSetPassword ? 'border-amber-200' : 'border-slate-100'">
+            <span class="w-12 h-12 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center shrink-0">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="text-[11px] uppercase tracking-[0.18em] text-mute font-bold">{{ fr() ? 'Ma messagerie' : 'My mailbox' }}</div>
+              <div class="font-display text-lg font-bold text-ink break-all">{{ mailbox()!.address }}</div>
+              @if (mailbox()!.mustSetPassword) {
+                <div class="text-xs text-amber-800 mt-0.5">{{ fr() ? 'Choisissez votre mot de passe pour activer votre messagerie.' : 'Choose your password to activate your mailbox.' }}</div>
+              }
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              @if (!mailbox()!.mustSetPassword && mailbox()!.settings?.webmailUrl) {
+                <a class="btn-secondary" [href]="mailbox()!.settings!.webmailUrl" target="_blank" rel="noopener">{{ fr() ? 'Webmail' : 'Webmail' }}</a>
+              }
+              <button type="button" class="btn-primary" (click)="open('/my-mailbox')">
+                {{ mailbox()!.mustSetPassword ? (fr() ? 'Activer ma messagerie' : 'Activate my mailbox') : (fr() ? 'Gérer' : 'Manage') }}
+              </button>
+            </div>
+          </section>
+        }
+
         <!-- At-a-glance KPIs -->
         @if (showKpis()) {
           <div class="responsive-kpi-grid grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -132,6 +158,9 @@ export class AppsHomeComponent {
   private studentApi = inject(StudentApi);
   private attendanceApi = inject(AttendanceApi);
   private financeApi = inject(FinanceApi);
+  private mailboxApi = inject(MyMailboxApi);
+
+  protected mailbox = signal<MailboxView | null>(null);
 
   protected fr = () => this.i18n.lang() === 'fr';
   protected money = fmtMoney;
@@ -200,6 +229,7 @@ export class AppsHomeComponent {
   });
 
   constructor() {
+    this.mailboxApi.summary().subscribe((m) => this.mailbox.set(m));
     if (this.auth.canModuleOrAction('students', 'STUDENT_DIRECTORY_VIEW')) {
       this.studentApi.list().subscribe({
         next: (r) => {

@@ -21,6 +21,12 @@ services:
       BBC_ADMIN_NAME: ${BBC_ADMIN_NAME:-Production Administrator}
       BBC_SCHOOL_NAME: ${BBC_SCHOOL_NAME:-Bayo Bilingual Complex}
       BBC_SCHOOL_CODE: ${BBC_SCHOOL_CODE:-BBC}
+      # « Ma messagerie » : API Mailcow joignable via la passerelle Docker du réseau
+      # bbc-production (nginx-mailcow publié sur 172.19.0.1:8880). Clé dans .env.
+      BBC_MAILBOX_API_URL: ${BBC_MAILBOX_API_URL:-}
+      BBC_MAILBOX_API_KEY: ${BBC_MAILBOX_API_KEY:-}
+      BBC_MAILBOX_WEBMAIL_URL: ${BBC_MAILBOX_WEBMAIL_URL:-https://mail.bbcomplex.com/SOGo/}
+      BBC_MAILBOX_SERVER_HOST: ${BBC_MAILBOX_SERVER_HOST:-mail.bbcomplex.com}
     ports: !override
       - "127.0.0.1:28081:8080"
     volumes: !override
