@@ -3,3 +3,9 @@
 bbcomplex.com, www.bbcomplex.com {
     reverse_proxy frontend:80
 }
+
+# Mailcow — webmail, administration, autoconfiguration des clients mail
+# (stack /opt/mailcow-dockerized, nginx-mailcow publié sur 172.19.0.1:8880).
+mail.bbcomplex.com, autodiscover.bbcomplex.com, autoconfig.bbcomplex.com, mail.191-215-38-141.sslip.io {
+    reverse_proxy 172.19.0.1:8880
+}
