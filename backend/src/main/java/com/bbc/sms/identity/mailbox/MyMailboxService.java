@@ -116,12 +116,14 @@ public class MyMailboxService {
         if (principal == null) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Session expirée ou authentification requise.");
         }
+        // The employee record wins; accounts without one (administrators…) may
+        // carry their own address on app_user.
         List<String> rows = jdbc.queryForList("""
-                SELECT e.mailbox_address
+                SELECT COALESCE(e.mailbox_address, u.mailbox_address) AS mailbox_address
                   FROM app_user u
-                  JOIN employee e ON e.id = u.employee_id AND e.school_id = u.school_id
-                 WHERE u.id = ? AND u.school_id = ? AND u.active AND e.active
-                   AND e.mailbox_address IS NOT NULL
+                  LEFT JOIN employee e ON e.id = u.employee_id AND e.school_id = u.school_id AND e.active
+                 WHERE u.id = ? AND u.school_id = ? AND u.active
+                   AND COALESCE(e.mailbox_address, u.mailbox_address) IS NOT NULL
                 """, String.class, principal.userId(), principal.schoolId());
         return rows.stream().filter(a -> a != null && !a.isBlank()).findFirst().map(String::trim);
     }
