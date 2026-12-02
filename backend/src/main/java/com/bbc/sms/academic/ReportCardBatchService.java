@@ -67,7 +67,11 @@ public class ReportCardBatchService {
                 .orElseThrow(() -> ApiException.notFound("Période de résultat"));
         accessPolicy.require(AcademicAccessPolicyService.Capability.CLASS_REPORT_CARD_VIEW,
                 period.getAcademicSessionId(), classId, null, null, period.getStartDate());
-        List<UUID> roster = cohorts.rosterStudentIds(period.getAcademicSessionId(), classId, "ACTIVE", period.getStartDate());
+        // Keep class export aligned with the roster shown in grade entry and on
+        // the report-card screen. Learners enrolled after a sequence began are
+        // still part of the current class and must not make the whole export
+        // appear empty.
+        List<UUID> roster = cohorts.rosterStudentIds(period.getAcademicSessionId(), classId, "ACTIVE");
         if (roster.isEmpty()) throw ApiException.conflict("Aucun élève actif dans cette classe");
         boolean french = !"en".equalsIgnoreCase(locale);
         List<String> manifest = new ArrayList<>();

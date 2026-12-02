@@ -147,9 +147,10 @@ const appreciation = (avg: number, fr: boolean): string => {
         <div right class="flex items-center gap-2 print:hidden">
           @if (mode() === 'bulletin' && canUseClassOverview() && selectedClass() && classStudents().length) {
             <button (click)="printAllBulletins()" [disabled]="bulkBusy()"
+              [attr.title]="fr() ? 'Télécharger les bulletins disponibles de la classe et de la période choisies.' : 'Download the available report cards for the selected class and period.'"
               class="inline-flex items-center justify-center gap-2 min-h-11 sm:min-h-9 px-3.5 py-2 text-sm font-semibold rounded-lg bg-brand-600 hover:bg-brand-700 text-white disabled:opacity-50">
               <bbc-icon name="download" [s]="16" />
-              {{ fr() ? 'Tous les bulletins de la classe' : 'All class report cards' }}
+              {{ bulkBusy() ? (fr() ? 'Préparation de l’archive…' : 'Preparing archive…') : (fr() ? 'Exporter les bulletins (ZIP)' : 'Export report cards (ZIP)') }}
             </button>
           }
           @if (mode() === 'bulletin' && bulletin()) {
@@ -2474,10 +2475,12 @@ export class AcademicComponent {
     this.api.bulletinBatch(classId, periodId, this.fr() ? 'fr' : 'en').subscribe({
       next: (blob) => {
         const url = URL.createObjectURL(blob); const anchor = window.document.createElement('a');
-        anchor.href = url; anchor.download = `bulletins-${this.selectedClass() || classId}-${periodId}.zip`; anchor.click();
+        const periodCode = this.selectedReportingPeriodCode() || 'report-cards';
+        const className = (this.selectedClass() || classId).replaceAll(/[^\p{L}\p{N}]+/gu, '-').replaceAll(/^-|-$/g, '');
+        anchor.href = url; anchor.download = `bulletins-${className}-${periodCode}.zip`; anchor.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         this.bulkBusy.set(false);
-        this.notice.set({ ok: true, text: this.fr() ? 'Archive des bulletins téléchargée avec son manifeste.' : 'Report-card archive downloaded with its manifest.' });
+        this.notice.set({ ok: true, text: this.fr() ? 'Archive des bulletins téléchargée. Elle contient les bulletins validés ou publiés de la classe choisie.' : 'Report-card archive downloaded. It contains the validated or published cards for the selected class.' });
       },
       error: (e) => { this.bulkBusy.set(false); this.fail(e); },
     });

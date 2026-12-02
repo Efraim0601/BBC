@@ -69,7 +69,10 @@ public class ReportCardBatchJobService {
                 .orElseThrow(() -> ApiException.notFound("Période de résultat"));
         accessPolicy.require(AcademicAccessPolicyService.Capability.REPORT_CARD_PUBLISH,
                 period.getAcademicSessionId(), request.classId(), null, null, period.getStartDate());
-        List<UUID> roster = cohorts.rosterStudentIds(period.getAcademicSessionId(), request.classId(), "ACTIVE", period.getStartDate());
+        // Use the same current cohort roster as grade entry and the report-card
+        // view. A class export must include pupils who enrolled after the
+        // reporting period opened.
+        List<UUID> roster = cohorts.rosterStudentIds(period.getAcademicSessionId(), request.classId(), "ACTIVE");
         if (roster.isEmpty()) throw ApiException.conflict("Aucun élève actif dans cette classe");
 
         UUID id = UUID.randomUUID();
