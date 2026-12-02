@@ -233,8 +233,8 @@ const appreciation = (avg: number, fr: boolean): string => {
         <div class="flex flex-col sm:flex-row items-stretch sm:items-start gap-4 flex-wrap">
           <div class="flex-1 min-w-0 sm:min-w-[240px]">
             <div class="text-xs font-semibold text-mute uppercase mb-2">{{ mode() === 'grade-entry' ? (fr() ? '1. Classe' : '1. Class') : (fr() ? 'Classe' : 'Class') }}</div>
-            <select [ngModel]="selectedClass()" (ngModelChange)="onClassChange($event)"
-              class="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm bg-white text-ink focus:outline-none focus:border-brand-400 font-semibold">
+            <select [ngModel]="selectedClass()" (ngModelChange)="onClassChange($event)" [disabled]="!academicSessionId()"
+              class="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm bg-white text-ink focus:outline-none focus:border-brand-400 font-semibold disabled:cursor-wait disabled:bg-slate-50 disabled:text-mute">
               <option value="">{{ fr() ? '— Choisir une classe —' : '— Pick a class —' }}</option>
               @for (c of classes(); track c.id) {
                 <option [value]="c.name">{{ c.name }}</option>
@@ -1429,6 +1429,9 @@ export class AcademicComponent {
       next: (s) => {
         this.academicSessionId.set(s.id);
         this.academicSessionCode.set(s.code || s.label);
+        // A class can only be picked after the session is known, but recover
+        // safely if an earlier page state or a route restored one first.
+        if (this.selectedClass()) this.onClassChange(this.selectedClass());
         this.foundationApi.reportingDependencies(s.id).subscribe({ next: (rows) => this.reportingDependencies.set(rows), error: () => this.reportingDependencies.set([]) });
         this.foundationApi.reportingPeriods(s.id).subscribe({
         next: (periods) => {
