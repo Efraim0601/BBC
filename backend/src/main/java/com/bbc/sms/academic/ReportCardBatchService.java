@@ -77,29 +77,33 @@ public class ReportCardBatchService {
         List<String> manifest = new ArrayList<>();
         manifest.add("student_id,student_name,status,file,sha256,size_bytes,snapshot_id,snapshot_version,snapshot_hash,document_id,error");
         Map<String, byte[]> files = new LinkedHashMap<>();
-        List<BulletinSnapshotView> frozen = new ArrayList<>();
+        List<BulletinSnapshotView> rendered = new ArrayList<>();
         for (UUID studentId : roster) {
-            BulletinVersion version = classVersion(studentId, classId, period.getAcademicSessionId(), periodId);
+            BulletinSnapshotView snapshot = null;
             String name;
-            try { name = version == null ? students.findByIdAndSchoolId(studentId, TenantContext.get()).map(s -> s.getLastName() + " " + s.getFirstName()).orElse(studentId.toString()) : snapshots.byId(version.getId()).studentName(); }
-            catch (Exception ignored) { name = studentId.toString(); }
-            if (version == null) {
-                manifest.add(csv(studentId.toString(), name, "BLOCKED", "", "", "", "", "", "", "", "No validated or published snapshot"));
-                continue;
-            }
             try {
-                byte[] bytes = pdf.render(version.getId(), french);
-                BulletinSnapshotView snapshot = snapshots.byId(version.getId());
-                frozen.add(snapshot);
+                // Use the very same view as the individual Bulletin tab.  A
+                // previous implementation required a separately validated
+                // BulletinVersion, so a class archive could contain only the
+                // manifest even though each pupil's saved report card could
+                // be opened and printed on screen.
+                snapshot = snapshots.preview(studentId, periodId, classId);
+                name = snapshot.studentName();
+            }
+            catch (Exception ignored) { name = studentId.toString(); }
+            try {
+                if (snapshot == null) snapshot = snapshots.preview(studentId, periodId, classId);
+                byte[] bytes = pdf.render(snapshot, french);
+                rendered.add(snapshot);
                 String file = safeFile(name) + "-" + studentId.toString().substring(0, 8) + ".pdf";
                 files.put(file, bytes);
-                manifest.add(csv(studentId.toString(), name, version.getState(), file, sha256(bytes), String.valueOf(bytes.length),
-                        version.getId().toString(), String.valueOf(version.getVersion()), version.getSnapshotHash(), "", ""));
+                manifest.add(csv(studentId.toString(), name, snapshot.state(), file, sha256(bytes), String.valueOf(bytes.length),
+                        snapshot.id() == null ? "" : snapshot.id().toString(), String.valueOf(snapshot.version()), snapshot.snapshotHash(), "", ""));
             } catch (Exception ex) {
-                manifest.add(csv(studentId.toString(), name, "ERROR", "", "", "", version.getId().toString(), String.valueOf(version.getVersion()), version.getSnapshotHash(), "", clip(ex.getMessage())));
+                manifest.add(csv(studentId.toString(), name, "ERROR", "", "", "", "", "", "", "", clip(ex.getMessage())));
             }
         }
-        addCompanions(files, manifest, frozen, classId, period, french);
+        addCompanions(files, manifest, rendered, classId, period, french);
         try (ByteArrayOutputStream out = new ByteArrayOutputStream(); ZipOutputStream zip = new ZipOutputStream(out, StandardCharsets.UTF_8)) {
             for (Map.Entry<String, byte[]> file : files.entrySet()) {
                 zip.putNextEntry(new ZipEntry(file.getKey()));

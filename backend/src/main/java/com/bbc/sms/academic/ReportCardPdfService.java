@@ -75,7 +75,16 @@ public class ReportCardPdfService {
     }
 
     public byte[] render(java.util.UUID snapshotId, boolean french) {
-        BulletinSnapshotView b = snapshots.byId(snapshotId);
+        return render(snapshots.byId(snapshotId), french);
+    }
+
+    /**
+     * Render the same live bulletin that the Academic screen shows.  This is
+     * intentionally separate from the id-based entry point: a teacher's saved
+     * grades can be printed before an administrative snapshot exists, and the
+     * class ZIP must not silently omit that pupil's report card.
+     */
+    public byte[] render(BulletinSnapshotView b, boolean french) {
         byte[] photoBytes = snapshotPhoto(b);
         BrandingRenderData branding = branding(b);
         boolean secondary = isSecondary(b);

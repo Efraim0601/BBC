@@ -2480,7 +2480,7 @@ export class AcademicComponent {
         anchor.href = url; anchor.download = `bulletins-${className}-${periodCode}.zip`; anchor.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         this.bulkBusy.set(false);
-        this.notice.set({ ok: true, text: this.fr() ? 'Archive des bulletins téléchargée. Elle contient les bulletins validés ou publiés de la classe choisie.' : 'Report-card archive downloaded. It contains the validated or published cards for the selected class.' });
+        this.notice.set({ ok: true, text: this.fr() ? 'Archive des bulletins téléchargée pour la classe choisie.' : 'Report-card archive downloaded for the selected class.' });
       },
       error: (e) => { this.bulkBusy.set(false); this.fail(e); },
     });
