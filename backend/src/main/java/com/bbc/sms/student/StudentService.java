@@ -135,7 +135,11 @@ public class StudentService {
         }
         Scope scope = ParcoursContext.get();
         boolean teacher = teacherScope.restricted();
-        LocalDate rosterDate = sessionStartDate(sessionId);
+        // Grade entry resolves the current active class/cohort roster.  The
+        // report-card picker must use the same population: using the first day
+        // of the session here hid pupils enrolled later in the year even
+        // though their grades had been saved successfully.
+        LocalDate rosterDate = effectiveDate(sessionId);
         return active.stream()
                 // A bilingual cohort has one enrollment row but two programme
                 // classes. Scope the request with the selected programme class,
@@ -973,10 +977,4 @@ public class StudentService {
         return enrollment == null ? null : enrollment.classId();
     }
 
-    private LocalDate sessionStartDate(UUID sessionId) {
-        if (sessionId == null) return LocalDate.now();
-        return jdbc.query("SELECT start_date FROM academic_session WHERE id=? AND school_id=?",
-                rs -> rs.next() ? rs.getObject(1, LocalDate.class) : LocalDate.now(),
-                sessionId, TenantContext.get());
-    }
 }
