@@ -34,7 +34,7 @@ import { BulletinLine, BulletinView } from './academic.api';
       <div class="document-title"><strong>{{ reportTitle() }}</strong><em>{{ isFrench() ? 'Année Scolaire' : 'School Year' }} {{ view().schoolYear || '-' }}</em></div>
 
       <table class="identity-table"><tbody>
-        <tr><th>{{ isFrench() ? "Nom et Prénoms de l'élève" : 'Name of Student' }} :</th><td colspan="3" class="identity-value">{{ view().studentName }}</td><th>{{ isFrench() ? 'Classe' : 'Class' }} :</th><td class="identity-value">{{ view().className }}</td></tr>
+        <tr><th>{{ isFrench() ? "Nom et Prénoms de l'élève" : learnerLabel('Name of Student', 'Name of Pupil') }} :</th><td colspan="3" class="identity-value">{{ view().studentName }}</td><th>{{ isFrench() ? 'Classe' : 'Class' }} :</th><td class="identity-value">{{ view().className }}</td></tr>
         <tr><th>{{ isFrench() ? 'Date et lieu de Naissance' : 'Date and place of birth' }} :</th><td colspan="2" class="identity-value">{{ birth() }}</td><th>{{ isFrench() ? 'Genre' : 'Gender' }} :</th><td class="identity-value center">{{ view().sex || '-' }}</td><th>{{ isFrench() ? 'Effectif' : 'Class enrolment' }} :</th><td class="identity-value center">{{ view().classSize }}</td></tr>
         <tr><th>{{ isFrench() ? 'Identifiant unique' : 'Unique identification number' }} :</th><td class="identity-value">{{ view().matricule || '-' }}</td><th>{{ isFrench() ? 'Redoublant(e)' : 'Repeater' }} :</th><td class="identity-value center">{{ yesNo(view().repeater) }}</td><th>{{ isFrench() ? 'Professeur principal' : 'Class master' }} :</th><td class="identity-value">{{ view().classMasterName || '-' }}</td></tr>
         <tr><th>{{ isFrench() ? 'Noms et contacts des Parents / Tuteurs' : "Parent's/Guardian's name and contact" }} :</th><td colspan="5" class="identity-value">{{ view().parentContact || '-' }}</td></tr>
@@ -52,7 +52,7 @@ import { BulletinLine, BulletinView } from './academic.api';
                 <td class="strong-cell">{{ mark(line.mark) }}</td>@if (showCoefficients()) { <td>{{ line.coef }}</td><td class="strong-cell">{{ mark(line.weighted) }}</td> }<td class="strong-cell">{{ grade(line.mark) }}</td><td>{{ range() }}</td><td class="remark-cell">{{ remark(line) }}</td></tr>
             }
             @if (showCoefficients()) {
-              <tr class="total-row"><th colspan="5">TOTAL</th><td>{{ totalCoefficient() }}</td><td>{{ mark(totalWeighted()) }}</td><th colspan="3">{{ isFrench() ? 'Moyenne' : 'STUDENT AVERAGE' }} : {{ mark(displayAverage()) }}</th></tr>
+            <tr class="total-row"><th colspan="5">TOTAL</th><td>{{ totalCoefficient() }}</td><td>{{ mark(totalWeighted()) }}</td><th colspan="3">{{ isFrench() ? 'Moyenne' : learnerLabel('STUDENT AVERAGE', 'PUPIL AVERAGE') }} : {{ mark(displayAverage()) }}</th></tr>
             } @else {
               <tr class="total-row"><th colspan="5">{{ isFrench() ? 'MOYENNE GÉNÉRALE' : 'OVERALL AVERAGE' }}</th><th colspan="3">{{ mark(displayAverage()) }}</th></tr>
             }
@@ -79,13 +79,13 @@ import { BulletinLine, BulletinView } from './academic.api';
         </table>
       }
 
-      <table class="summary-table"><thead><tr><th>{{ isFrench() ? 'Discipline' : 'Discipline' }}</th><th>{{ isFrench() ? "Travail de l'élève" : 'Student performance' }}</th><th>{{ isFrench() ? 'Profil de la classe' : 'Class Profile' }}</th></tr></thead><tbody><tr>
+      <table class="summary-table"><thead><tr><th>{{ isFrench() ? 'Discipline' : 'Discipline' }}</th><th>{{ isFrench() ? "Travail de l'élève" : learnerLabel('Student performance', "Pupil's performance") }}</th><th>{{ isFrench() ? 'Profil de la classe' : 'Class Profile' }}</th></tr></thead><tbody><tr>
         <td><div class="summary-grid"><span>{{ isFrench() ? 'Absences (heurs) non J.' : 'Absences (hours) non J.' }}</span><b>{{ absenceHours() }}</b><span>{{ isFrench() ? 'Absences (heurs) J.' : 'Absences (hours) J.' }}</span><b>{{ justifiedHours() }}</b><span>{{ isFrench() ? 'Retards (heurs)' : 'Lateness (hours)' }}</span><b>{{ lateHours() }}</b><span>{{ isFrench() ? 'Consignes (heurs)' : 'Punishment (hours)' }}</span><b>0</b><span>{{ isFrench() ? 'Avertissement de Conduite' : 'Conduct Warning' }}</span><b>{{ flag(view().conduct?.conductWarning) }}</b><span>{{ isFrench() ? 'Blâme de Conduite' : 'Reprimand' }}</span><b>{{ flag(view().conduct?.conductBlame) }}</b><span>{{ isFrench() ? 'Exclusion (jours)' : 'Suspension (days)' }}</span><b>{{ view().conduct?.exclusionDays ?? 0 }}</b><span>{{ isFrench() ? 'Exclusion définitive' : 'Dismissed' }}</span><b>-</b></div></td>
         <td><div class="summary-grid"><span>{{ isFrench() ? 'TOTAL GÉNÉRAL' : 'TOTAL SCORE' }}</span><b>{{ mark(showCoefficients() ? totalWeighted() : unweightedTotal()) }}</b>@if (showCoefficients()) { <span>COEF</span><b>{{ totalCoefficient() }}</b> }<span>{{ isFrench() ? 'MOYENNE' : annual() ? 'Annual Average' : 'Average' }}</span><b>{{ mark(displayAverage()) }}</b><span>{{ isFrench() ? 'CÔTE' : 'Grade' }}</span><b>{{ grade(displayAverage()) }}</b><span>{{ isFrench() ? 'DÉCISION DU CONSEIL' : 'Class Council Decision' }}</span><b>{{ councilDecision() }}</b></div></td>
-        <td><div class="summary-grid"><span>{{ isFrench() ? 'Moyenne Générale' : 'Class Average' }}</span><b>{{ mark(view().classAverage) }}</b><span>{{ isFrench() ? 'Rang' : 'Rank' }}</span><b>{{ view().rank || '-' }}/{{ view().classSize }}</b><span>{{ isFrench() ? 'Nombre de moyennes' : 'Number passed' }}</span><b>{{ view().successCount ?? '-' }}</b><span>{{ isFrench() ? 'Taux de réussite' : 'Success rate (%)' }}</span><b>{{ percent(view().successRate) }}</b></div></td>
+        <td><div class="summary-grid"><span>{{ isFrench() ? 'Moyenne Générale' : 'Class Average' }}</span><b>{{ mark(view().classAverage) }}</b>@if (showRank()) { <span>{{ isFrench() ? 'Rang' : 'Rank' }}</span><b>{{ view().rank || '-' }}/{{ view().classSize }}</b> }<span>{{ isFrench() ? 'Nombre de moyennes' : 'Number passed' }}</span><b>{{ view().successCount ?? '-' }}</b><span>{{ isFrench() ? 'Taux de réussite' : 'Success rate (%)' }}</span><b>{{ percent(view().successRate) }}</b></div></td>
       </tr></tbody></table>
 
-      <section class="signature-grid"><div class="work-remark"><strong>{{ isFrench() ? "Appréciation du travail de l'élève (points forts et points à améliorer)" : 'Remarks on student performance' }}</strong><span>{{ view().generalAppreciation || '' }}</span></div><div>{{ isFrench() ? 'Visa du parent / Tuteur' : "Parent's/Guardian's signature" }}</div><div>{{ isFrench() ? 'Nom et visa du professeur principal' : "Class master's signature" }}</div><div>{{ isFrench() ? 'Fait à' : 'At' }} {{ city() || 'MAROUA' }}, {{ isFrench() ? 'le' : 'on' }}<br /><strong>{{ isFrench() ? "Le Chef d'établissement" : 'THE PRINCIPAL' }}</strong></div></section>
+      <section class="signature-grid"><div class="work-remark"><strong>{{ isFrench() ? "Appréciation du travail de l'élève (points forts et points à améliorer)" : learnerLabel('Remarks on student performance', "Remarks on pupil performance") }}</strong><span>{{ view().generalAppreciation || '' }}</span></div><div>{{ isFrench() ? 'Visa du parent / Tuteur' : "Parent's/Guardian's signature" }}</div><div>{{ isFrench() ? 'Nom et visa du professeur principal' : "Class master's signature" }}</div><div>{{ isFrench() ? 'Fait à' : 'At' }} {{ city() || 'MAROUA' }}, {{ isFrench() ? 'le' : 'on' }}<br /><strong>{{ isFrench() ? "Le Chef d'établissement" : 'THE PRINCIPAL' }}</strong></div></section>
       <footer class="document-footer"><div class="qr-placeholder" aria-label="QR verification code"><span>BBC</span><span>VERIFY</span></div><p>{{ footerLegend() }}</p></footer>
     </article>
   `,
@@ -99,6 +99,8 @@ export class SecondaryBulletinComponent {
   readonly view = input.required<BulletinView>();
   /** Primary / kindergarten reports reuse this official layout without weighting. */
   readonly showCoefficients = input(true);
+  /** Primary reports do not use class ranking. */
+  readonly showRank = input(true);
   constructor() { this.school.ensureLoaded(); }
 
   protected isFrench = computed(() => (this.view().subsystem ?? '').toUpperCase() !== 'EN');
@@ -124,6 +126,9 @@ export class SecondaryBulletinComponent {
   protected birth(): string { const birthDate = this.view().birthDate; const date = birthDate ? this.formatDate(birthDate) : null; return [date, this.view().birthPlace].filter(Boolean).join(` ${this.isFrench() ? 'à' : 'at'} `) || '-'; }
   protected yesNo(value: boolean | undefined): string { return value ? (this.isFrench() ? 'Oui' : 'Yes') : (this.isFrench() ? 'Non' : 'No'); }
   protected flag(value: boolean | undefined): string { return value ? 'X' : '-'; }
+  protected learnerLabel(studentText: string, pupilText: string): string {
+    return this.showCoefficients() ? studentText : pupilText;
+  }
   protected mark(value: number | null | undefined): string { return value == null || !Number.isFinite(value) ? '-' : Number(value.toFixed(2)).toString(); }
   protected percent(value: number | null | undefined): string { return value == null ? '-' : `${this.mark(value)}%`; }
   protected range(): string { return '[- - -]'; }
@@ -138,7 +143,12 @@ export class SecondaryBulletinComponent {
   protected lateHours(): string { return this.mark((this.view().attendance?.lateMinutes ?? 0) / 60); }
   protected councilDecision(): string { return this.view().conduct?.decisionCode?.replaceAll('_', ' ') || '-'; }
   protected footerLegend(): string { return this.isFrench() ? 'CTBA : Compétences très bien acquises, CBA : Compétences bien acquises, CA : Compétences acquises, CMA : Compétences moyennement acquises, CNA : Compétences non acquises.' : 'CVWA: Competencies very well acquired, CWA: Competencies well acquired, CAA: Competencies acquired, CNA: Competencies not acquired.'; }
-  private authority(french: boolean) { return french ? { french: true, country: 'RÉPUBLIQUE DU CAMEROUN', motto: 'Paix-Travail-Patrie', ministry: 'MINISTÈRE DES ENSEIGNEMENTS SECONDAIRES', regional: "DÉLÉGATION RÉGIONALE DE L'EXTRÊME-NORD", divisional: 'DÉLÉGATION DÉPARTEMENTALE DU DIAMARÉ' } : { french: false, country: 'REPUBLIC OF CAMEROON', motto: 'Peace-Work-Fatherland', ministry: 'MINISTRY OF SECONDARY EDUCATION', regional: 'REGIONAL DELEGATION OF FAR-NORTH', divisional: 'DIVISIONAL DELEGATION OF DIAMARE' }; }
+  private authority(french: boolean) {
+    const primary = !this.showCoefficients();
+    return french
+      ? { french: true, country: 'RÉPUBLIQUE DU CAMEROUN', motto: 'Paix-Travail-Patrie', ministry: primary ? "MINISTÈRE DE L'ÉDUCATION DE BASE" : 'MINISTÈRE DES ENSEIGNEMENTS SECONDAIRES', regional: "DÉLÉGATION RÉGIONALE DE L'EXTRÊME-NORD", divisional: 'DÉLÉGATION DÉPARTEMENTALE DU DIAMARÉ' }
+      : { french: false, country: 'REPUBLIC OF CAMEROON', motto: 'Peace-Work-Fatherland', ministry: primary ? 'MINISTRY OF BASIC EDUCATION' : 'MINISTRY OF SECONDARY EDUCATION', regional: 'REGIONAL DELEGATION OF FAR-NORTH', divisional: 'DIVISIONAL DELEGATION OF DIAMARE' };
+  }
   private periodNumber(): number { const source = `${this.view().reportingPeriodCode ?? ''} ${this.view().reportingPeriodLabel ?? ''}`; const match = source.match(/[1-6]/); return match ? Number(match[0]) : this.view().sequence || 1; }
   private periodRank(code: string): number { const match = code.match(/[1-6]/); return match ? Number(match[0]) : 99; }
   private ordinal(value: number): string { return value === 1 ? 'First' : value === 2 ? 'Second' : value === 3 ? 'Third' : `${value}th`; }

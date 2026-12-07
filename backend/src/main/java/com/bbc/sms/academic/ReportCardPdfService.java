@@ -161,7 +161,7 @@ public class ReportCardPdfService {
                     y = header(doc, page, b, reportFrench, image, secondary, branding, logo) - 10;
                 }
                 summary(doc, page, y, b, reportFrench, secondary, false);
-                signatureBoxes(doc, page, y - SUMMARY_HEIGHT - BLOCK_GAP, reportFrench, branding, stamp);
+                signatureBoxes(doc, page, y - SUMMARY_HEIGHT - BLOCK_GAP, reportFrench, branding, stamp, !secondary);
                 // The verification mark lives in the footer band so it never
                 // obscures the result table, conduct block, or signatures.
                 boolean qr = drawQr(doc, page, b, RIGHT - 44, 5, 44);
@@ -234,12 +234,12 @@ public class ReportCardPdfService {
             line(cs, LEFT, 683, RIGHT, 683, .35f);
             line(cs, LEFT, 666, RIGHT, 666, .35f);
             line(cs, LEFT, 649, RIGHT, 649, .35f);
-            textFitted(cs, bold(), 6.5f, 48, 689, fr ? "NOM ET PRÉNOMS" : "NAME OF STUDENT", 88);
+            textFitted(cs, bold(), 6.5f, 48, 689, fr ? "NOM ET PRÉNOMS" : (secondary ? "NAME OF STUDENT" : "NAME OF PUPIL"), 88);
             textFitted(cs, bold(), 8, 142, 689, b.studentName(), 212);
             textFitted(cs, bold(), 6.5f, 368, 689, fr ? "CLASSE" : "CLASS", 50);
             textFitted(cs, bold(), 8, 424, 689, b.className(), 121);
             textFitted(cs, normal(), 7, 48, 672, (fr ? "NÉ(E) LE / À : " : "BORN ON / AT: ") + student.birth(), 304);
-            textFitted(cs, normal(), 7, 368, 672, (fr ? "MATRICULE : " : "STUDENT ID: ") + safeText(b.matricule()), 177);
+            textFitted(cs, normal(), 7, 368, 672, (fr ? "MATRICULE : " : (secondary ? "STUDENT ID: " : "PUPIL ID: ")) + safeText(b.matricule()), 177);
             textFitted(cs, normal(), 7, 48, 655, (fr ? "SEXE : " : "GENDER: ") + student.sex()
                     + "     " + (fr ? "REDOUBLANT(E) : " : "REPEATER: ") + repeaterLabel(student.repeater(), fr), 304);
             textFitted(cs, normal(), 7, 368, 655, (fr ? "EFFECTIF : " : "CLASS ENROLMENT: ") + b.classSize(), 177);
@@ -757,12 +757,19 @@ public class ReportCardPdfService {
                 workValues = new String[]{pointsText(points.obtained()) + " / " + pointsText(points.max()), number(b.average()),
                         coteLabel(PrimaryCompetenceService.cote(b.average()), fr), decision, conductText, ""};
             }
-            String[] classLabels = fr ? new String[]{"Moyenne de la classe","Rang","Nombre de moyennes","Taux de réussite","Minimum","Maximum"}
-                    : new String[]{"Class average","Rank","Number passed","Success rate","Minimum","Maximum"};
-            String[] classValues = new String[]{stats == null ? "—" : number(stats.average()),
+            String[] classLabels = secondary
+                    ? (fr ? new String[]{"Moyenne de la classe","Rang","Nombre de moyennes","Taux de réussite","Minimum","Maximum"}
+                    : new String[]{"Class average","Rank","Number passed","Success rate","Minimum","Maximum"})
+                    : (fr ? new String[]{"Moyenne de la classe","Nombre de moyennes","Taux de réussite","Minimum","Maximum",""}
+                    : new String[]{"Class average","Number passed","Success rate","Minimum","Maximum",""});
+            String[] classValues = secondary
+                    ? new String[]{stats == null ? "—" : number(stats.average()),
                     (b.rank() == null ? "—" : b.rank()) + " / " + b.classSize(),
                     stats == null ? "—" : String.valueOf(stats.successCount()), stats == null ? "—" : number(stats.successRate()) + "%",
-                    stats == null ? "—" : number(stats.minimum()), stats == null ? "—" : number(stats.maximum())};
+                    stats == null ? "—" : number(stats.minimum()), stats == null ? "—" : number(stats.maximum())}
+                    : new String[]{stats == null ? "—" : number(stats.average()),
+                    stats == null ? "—" : String.valueOf(stats.successCount()), stats == null ? "—" : number(stats.successRate()) + "%",
+                    stats == null ? "—" : number(stats.minimum()), stats == null ? "—" : number(stats.maximum()), ""};
             String[][] labels = {disciplineLabels, workLabels, classLabels};
             String[][] values = {disciplineValues, workValues, classValues};
             float[] left = {LEFT, x1, x2}, right = {x1, x2, RIGHT};

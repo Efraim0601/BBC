@@ -181,7 +181,7 @@ class ReportCardPdfServiceTest {
         try (PDDocument document = PDDocument.load(bytes)) {
             String text = new PDFTextStripper().getText(document);
             assertThat(text).contains("BULLETIN SCOLAIRE DU 1er TRIMESTRE", "Moyenne", "Total des notes");
-            assertThat(text).doesNotContain("COEF", "PONDERE", "120");
+            assertThat(text).doesNotContain("COEF", "PONDERE", "120", "Rang");
         }
         writeQa("primary-term-fr-no-coefficients.pdf", bytes);
     }
@@ -195,7 +195,8 @@ class ReportCardPdfServiceTest {
             assertThat(document.getNumberOfPages()).isEqualTo(1);
             String text = new PDFTextStripper().getText(document);
             assertThat(text).contains("Subject 15", "TEACHER 15", "TERM AVERAGES", "Student average",
-                    "STUDENT PERFORMANCE", "Parent / Guardian signature", "Scan to verify");
+                    "STUDENT PERFORMANCE", "Parent / Guardian signature", "Scan to verify", "Rank",
+                    "MINISTRY OF SECONDARY EDUCATION");
         }
         writeQa("secondary-annual-en-15-subjects.pdf", bytes);
     }
@@ -223,7 +224,9 @@ class ReportCardPdfServiceTest {
             assertThat(document.getNumberOfPages()).isEqualTo(1);
             String text = new PDFTextStripper().getText(document);
             assertThat(text).contains("ANNUAL REPORT SHEET", "Component 21", "AVERAGE", "Total marks",
-                    "Class council decision", "Scan to verify");
+                    "Class council decision", "Scan to verify", "MINISTRY OF BASIC EDUCATION",
+                    "NAME OF PUPIL", "PUPIL'S PERFORMANCE", "TEACHER'S OBSERVATIONS");
+            assertThat(text).doesNotContain("MINISTRY OF SECONDARY EDUCATION", "Rank", "STUDENT PERFORMANCE");
         }
         writeQa("primary-annual-en-21-subjects.pdf", bytes);
     }
@@ -254,7 +257,7 @@ class ReportCardPdfServiceTest {
             assertThat(document.getNumberOfPages()).isEqualTo(1);
             String text = flatText(document);
             assertThat(text).contains("Technologies de l'information et de la communication",
-                    "Mathématiques — Mesures et grandeurs", "Nom et visa du professeur", "Promu(e) / Good work");
+                    "Mathématiques — Mesures et grandeurs", "Visa de l'enseignant(e)", "Promu(e) / Good work");
             assertThat(text).doesNotContain("...");
         }
         writeQa("primary-annual-fr-long-labels.pdf", bytes);

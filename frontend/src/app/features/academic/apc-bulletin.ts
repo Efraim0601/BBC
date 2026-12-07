@@ -15,7 +15,7 @@ import { SecondaryBulletinComponent } from './secondary-bulletin';
   imports: [SecondaryBulletinComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <bbc-secondary-bulletin [view]="view()" [showCoefficients]="false" />
+    <bbc-secondary-bulletin [view]="view()" [showCoefficients]="false" [showRank]="false" />
   `,
 })
 export class ApcBulletinComponent {
