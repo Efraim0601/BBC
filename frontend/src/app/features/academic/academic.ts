@@ -146,11 +146,11 @@ const appreciation = (avg: number, fr: boolean): string => {
         [subtitle]="fr() ? 'Saisie des notes, bulletins, procès-verbaux' : 'Grade entry, report cards, master sheets'">
         <div right class="flex items-center gap-2 print:hidden">
           @if (mode() === 'bulletin' && canUseClassOverview() && selectedClass() && classStudents().length) {
-            <button (click)="printAllBulletins()" [disabled]="bulkBusy()"
-              [attr.title]="fr() ? 'Télécharger les bulletins disponibles de la classe et de la période choisies.' : 'Download the available report cards for the selected class and period.'"
+            <button (click)="openBatchGeneration()"
+              [attr.title]="fr() ? 'Préparer une archive à télécharger avec les bulletins de la classe et de la période choisies.' : 'Prepare a downloadable archive with the report cards for the selected class and period.'"
               class="inline-flex items-center justify-center gap-2 min-h-11 sm:min-h-9 px-3.5 py-2 text-sm font-semibold rounded-lg bg-brand-600 hover:bg-brand-700 text-white disabled:opacity-50">
               <bbc-icon name="download" [s]="16" />
-              {{ bulkBusy() ? (fr() ? 'Préparation de l’archive…' : 'Preparing archive…') : (fr() ? 'Exporter les bulletins (ZIP)' : 'Export report cards (ZIP)') }}
+              {{ fr() ? 'Préparer l’archive (ZIP)' : 'Prepare report-card archive (ZIP)' }}
             </button>
           }
           @if (mode() === 'bulletin' && bulletin()) {
@@ -1041,20 +1041,20 @@ const appreciation = (avg: number, fr: boolean): string => {
       }
 
       <!-- ============ PV ============ -->
-      @if (mode() === 'batch' && canPublishReportCards()) {
+      @if (mode() === 'batch' && canUseClassOverview()) {
         @if (!selectedClass()) {
           <bbc-card><bbc-empty icon="users" [label]="fr() ? 'Choisissez une classe pour générer les bulletins.' : 'Pick a class to generate report cards.'" /></bbc-card>
         } @else {
           <bbc-card className="mb-4">
             <div class="flex items-start justify-between gap-4 flex-wrap">
               <div>
-                <div class="text-lg font-bold text-ink">{{ fr() ? 'Génération de la classe' : 'Class report-card generation' }}</div>
+                <div class="text-lg font-bold text-ink">{{ fr() ? 'Imprimer les bulletins de la classe' : 'Print the class report cards' }}</div>
                 <div class="text-sm text-mute mt-1">{{ selectedClass() }} · {{ selectedReportingPeriodCode() || selectedReportingPeriodId() }}</div>
-                <div class="text-xs text-mute mt-2 max-w-2xl">{{ fr() ? 'La génération se fait élève par élève et exporte uniquement les bulletins publiés. Les lignes bloquées indiquent ce qui doit encore être publié.' : 'Generation runs one student at a time and exports published report cards only. Blocked rows identify what still needs to be published.' }}</div>
+                <div class="text-xs text-mute mt-2 max-w-2xl">{{ fr() ? '1. Préparez l’archive. 2. Attendez « Terminé ». 3. Téléchargez le fichier ZIP, puis ouvrez les PDF pour les imprimer. Cette préparation se poursuit pendant que vous restez sur cette page.' : '1. Prepare the archive. 2. Wait for “Completed”. 3. Download the ZIP, then open the PDFs to print them. Preparation continues while you stay on this page.' }}</div>
               </div>
               <button (click)="startBatchGeneration()" [disabled]="batchBusy() || !selectedClassId() || !selectedReportingPeriodId()"
                 class="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold disabled:opacity-50">
-                <bbc-icon name="download" [s]="16" /> {{ batchBusy() ? (fr() ? 'Lancement…' : 'Starting…') : (fr() ? 'Lancer la génération' : 'Start generation') }}
+                <bbc-icon name="download" [s]="16" /> {{ batchBusy() ? (fr() ? 'Préparation…' : 'Preparing…') : (fr() ? 'Préparer l’archive' : 'Prepare archive') }}
               </button>
             </div>
             @if (batchJob(); as job) {
@@ -1065,8 +1065,8 @@ const appreciation = (avg: number, fr: boolean): string => {
                 </div>
                 <div class="h-2 rounded-full bg-white border border-brand-100 overflow-hidden mt-3"><div class="h-full bg-brand-600 transition-all" [style.width.%]="job.progressPercent"></div></div>
                 <div class="grid grid-cols-2 md:grid-cols-5 gap-2 mt-4 text-xs">
-                  <div><span class="text-mute">{{ fr() ? 'Réussis' : 'Published' }}</span><div class="font-bold text-emerald-700">{{ job.publishedItems }}</div></div>
-                  <div><span class="text-mute">{{ fr() ? 'Bloqués' : 'Blocked' }}</span><div class="font-bold text-amber-700">{{ job.blockedItems }}</div></div>
+                  <div><span class="text-mute">{{ fr() ? 'Générés' : 'Generated' }}</span><div class="font-bold text-emerald-700">{{ job.publishedItems }}</div></div>
+                  <div><span class="text-mute">{{ fr() ? 'À revoir' : 'Needs review' }}</span><div class="font-bold text-amber-700">{{ job.blockedItems }}</div></div>
                   <div><span class="text-mute">{{ fr() ? 'Erreurs' : 'Errors' }}</span><div class="font-bold text-rose-700">{{ job.errorItems }}</div></div>
                   <div><span class="text-mute">{{ fr() ? 'Avancement' : 'Progress' }}</span><div class="font-bold text-ink">{{ job.progressPercent }}%</div></div>
                   <div><span class="text-mute">{{ fr() ? 'Archive' : 'Archive' }}</span><div class="font-bold text-ink">{{ job.archiveAvailable ? (job.archiveSizeBytes || 0) + ' B' : '—' }}</div></div>
@@ -1074,7 +1074,7 @@ const appreciation = (avg: number, fr: boolean): string => {
                 @if (job.lastError) { <div class="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">{{ job.lastError }}</div> }
                 <div class="flex flex-wrap gap-2 mt-4">
                   @if (job.archiveAvailable) { <button (click)="downloadBatchArchive(job)" class="h-9 px-3 rounded-lg bg-emerald-600 text-white text-sm font-semibold">{{ fr() ? 'Télécharger l’archive' : 'Download archive' }}</button> }
-                  @if ((job.blockedItems + job.errorItems) > 0 && job.status !== 'RUNNING' && job.status !== 'QUEUED') { <button (click)="retryBatch(job)" [disabled]="batchBusy()" class="h-9 px-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 text-sm font-semibold">{{ fr() ? 'Relancer les lignes en échec' : 'Retry failed rows' }}</button> }
+                  @if ((job.blockedItems + job.errorItems) > 0 && job.status !== 'RUNNING' && job.status !== 'QUEUED') { <button (click)="retryBatch(job)" [disabled]="batchBusy()" class="h-9 px-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 text-sm font-semibold">{{ fr() ? 'Réessayer les bulletins en échec' : 'Retry failed report cards' }}</button> }
                 </div>
               </div>
               <div class="mt-4 overflow-x-auto">
@@ -1086,7 +1086,7 @@ const appreciation = (avg: number, fr: boolean): string => {
             }
           </bbc-card>
           @if (batchJobs().length) {
-            <bbc-card title="{{ fr() ? 'Historique des générations' : 'Generation history' }}" subtitle="{{ fr() ? 'Les archives restent disponibles après la fin du traitement.' : 'Archives remain available after processing completes.' }}">
+            <bbc-card title="{{ fr() ? 'Archives préparées' : 'Prepared archives' }}" subtitle="{{ fr() ? 'Les archives restent disponibles après la fin du traitement.' : 'Archives remain available after processing completes.' }}">
               <div class="space-y-2">@for (job of batchJobs(); track job.id) { <button type="button" (click)="selectBatchJob(job)" class="w-full flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2 text-left hover:border-brand-300 hover:bg-brand-50/30"><span class="font-semibold text-ink">{{ job.id.slice(0, 8) }} · {{ job.requestedAt | date:'short' }}</span><span class="text-xs text-mute">{{ batchStatusLabel(job.status) }} · {{ job.publishedItems }}/{{ job.totalItems }}</span></button> }</div>
             </bbc-card>
           }
@@ -1293,7 +1293,6 @@ export class AcademicComponent {
   protected gradeBusy = signal(false);
   protected appreciationDraft = signal('');
   protected bulkBulletins = signal<BulletinView[]>([]);
-  protected bulkBusy = signal(false);
   protected studentPhotoUrl = signal<string | null>(null);
   protected publicationDialog = signal(false);
   protected publicationReason = '';
@@ -1333,8 +1332,8 @@ export class AcademicComponent {
   protected display(value: string | null | undefined): string { return cleanDisplay(value); }
 
   protected tabs = computed(() => [
-    ...(this.canPublishReportCards()
-      ? [{ id: 'batch', label: this.fr() ? 'Génération en lot' : 'Batch generation' }]
+    ...(this.canUseClassOverview()
+      ? [{ id: 'batch', label: this.fr() ? 'Imprimer la classe' : 'Print class' }]
       : []),
     ...(this.canUseClassOverview()
       ? [{ id: 'bulletin', label: this.fr() ? 'Bulletin' : 'Report card' }]
@@ -1620,7 +1619,7 @@ export class AcademicComponent {
     if (!classId || !periodId || this.batchBusy()) return;
     this.batchBusy.set(true);
     this.api.createBulletinBatchJob({ classId, reportingPeriodId: periodId, locale: this.fr() ? 'fr' : 'en' }).subscribe({
-      next: (job) => { this.batchBusy.set(false); this.batchJob.set(job); this.loadBatchJobs(); this.pollBatch(job.id); this.notice.set({ ok: true, text: this.fr() ? 'Lot lancé. Vous pouvez suivre chaque élève ci-dessous.' : 'Job started. Track each student below.' }); },
+      next: (job) => { this.batchBusy.set(false); this.batchJob.set(job); this.loadBatchJobs(); this.pollBatch(job.id); this.notice.set({ ok: true, text: this.fr() ? 'Archive en préparation. Attendez « Terminé », puis téléchargez-la.' : 'Archive is being prepared. Wait for “Completed”, then download it.' }); },
       error: (e) => { this.batchBusy.set(false); this.fail(e); },
     });
   }
@@ -2467,22 +2466,6 @@ export class AcademicComponent {
     });
   }
 
-  /** Download the server-generated class archive and its manifest. */
-  protected printAllBulletins(): void {
-    const classId = this.selectedClassId(); const periodId = this.selectedReportingPeriodId();
-    if (!classId || !periodId || !this.classStudents().length) return;
-    this.bulkBusy.set(true);
-    this.api.bulletinBatch(classId, periodId, this.fr() ? 'fr' : 'en').subscribe({
-      next: (blob) => {
-        const url = URL.createObjectURL(blob); const anchor = window.document.createElement('a');
-        const periodCode = this.selectedReportingPeriodCode() || 'report-cards';
-        const className = (this.selectedClass() || classId).replaceAll(/[^\p{L}\p{N}]+/gu, '-').replaceAll(/^-|-$/g, '');
-        anchor.href = url; anchor.download = `bulletins-${className}-${periodCode}.zip`; anchor.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        this.bulkBusy.set(false);
-        this.notice.set({ ok: true, text: this.fr() ? 'Archive des bulletins téléchargée pour la classe choisie.' : 'Report-card archive downloaded for the selected class.' });
-      },
-      error: (e) => { this.bulkBusy.set(false); this.fail(e); },
-    });
-  }
+  /** Opens the durable background archive workflow instead of a long download. */
+  protected openBatchGeneration(): void { this.setMode('batch'); }
 }

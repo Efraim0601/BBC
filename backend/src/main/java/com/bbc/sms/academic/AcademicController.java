@@ -206,7 +206,7 @@ public class AcademicController {
     }
 
     @PostMapping("/bulletin-batch-jobs")
-    @PreAuthorize("@perm.canAction('ACADEMIC_REPORT_CARD_PUBLISH') and @perm.staffOnly()")
+    @PreAuthorize("@perm.canAction('ACADEMIC_REPORT_CARD_VIEW') and @perm.staffOnly()")
     public BulletinBatchJobView createBulletinBatchJob(@Valid @RequestBody BulletinBatchJobCreateRequest request) {
         return reportCardBatchJobService.create(request);
     }
@@ -226,7 +226,7 @@ public class AcademicController {
     public List<BulletinBatchItemView> bulletinBatchJobItems(@PathVariable UUID id) { return reportCardBatchJobService.items(id); }
 
     @PostMapping("/bulletin-batch-jobs/{id}/retry")
-    @PreAuthorize("@perm.canAction('ACADEMIC_REPORT_CARD_PUBLISH') and @perm.staffOnly()")
+    @PreAuthorize("@perm.canAction('ACADEMIC_REPORT_CARD_VIEW') and @perm.staffOnly()")
     public BulletinBatchJobView retryBulletinBatchJob(@PathVariable UUID id, @RequestParam(required = false) UUID itemId) {
         return reportCardBatchJobService.retry(id, itemId);
     }

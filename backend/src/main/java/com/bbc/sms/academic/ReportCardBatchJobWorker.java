@@ -95,25 +95,25 @@ public class ReportCardBatchJobWorker {
         int attempts = jdbc.queryForObject("SELECT attempts FROM bulletin_batch_item WHERE school_id=? AND id=?", Integer.class, schoolId, item.id());
         jdbc.update("UPDATE bulletin_batch_item SET status='RUNNING',attempts=?,started_at=now(),error=NULL,version=version+1 WHERE school_id=? AND id=? AND status='QUEUED'", attempts + 1, schoolId, item.id());
         try {
-            UUID snapshotId = publishedSnapshot(schoolId, item.studentId(), scope.reportingPeriodId(), scope.classId());
-            // Parent-visible archives are intentionally published-only.  A
-            // validated draft may be reviewed by staff but must never become a
-            // parent document until the publication transition is complete.
-            if (snapshotId == null) {
-                markTerminal(schoolId, item.id(), "BLOCKED", null, null, null, null, null, null, null,
-                        "No published report card for this programme class");
-                refreshCounts(schoolId, jobId);
-                return;
-            }
-            byte[] bytes = pdf.render(snapshotId, "en".equalsIgnoreCase(scope.locale()) ? false : true);
-            BulletinSnapshotView snapshot = snapshots.byId(snapshotId);
+            // A class archive must match the Bulletin screen exactly. The old
+            // implementation looked for a separately published version, so a
+            // visible individual bulletin could be blocked in its class ZIP.
+            // preview() applies the same class-scoped view rules without
+            // changing a report-card lifecycle state.
+            BulletinSnapshotView snapshot = snapshots.preview(item.studentId(), scope.reportingPeriodId(), scope.classId());
+            UUID snapshotId = snapshot.id();
+            byte[] bytes = pdf.render(snapshot, "en".equalsIgnoreCase(scope.locale()) ? false : true);
             String name = snapshot.studentName();
             String fileName = safeFile(name) + "-" + item.studentId().toString().substring(0, 8) + ".pdf";
             String key = storage.store(schoolId.toString(), "bulletin-batch/" + jobId + "/" + item.id(), "pdf", bytes);
-            GeneratedDocumentView document = officialDocuments.registerPdf("REPORT_CARD", "BulletinVersion",
-                    snapshot.id().toString(), String.valueOf(snapshot.version()), scope.locale(),
-                    ("en".equalsIgnoreCase(scope.locale()) ? "School report card" : "Bulletin scolaire") + " - " + name,
-                    "PARENT", bytes, "bulletin-batch:" + jobId + ":" + item.id());
+            // Preview cards can be printed for internal review, but only a
+            // published card becomes an official parent document.
+            GeneratedDocumentView document = "PUBLISHED".equals(snapshot.state())
+                    ? officialDocuments.registerPdf("REPORT_CARD", "BulletinVersion",
+                            snapshot.id().toString(), String.valueOf(snapshot.version()), scope.locale(),
+                            ("en".equalsIgnoreCase(scope.locale()) ? "School report card" : "Bulletin scolaire") + " - " + name,
+                            "PARENT", bytes, "bulletin-batch:" + jobId + ":" + item.id())
+                    : null;
             markTerminal(schoolId, item.id(), "PUBLISHED", fileName, key, bytes, snapshot.id(), snapshot.version(),
                     snapshot.snapshotHash(), document.id(), null);
             refreshCounts(schoolId, jobId);
@@ -121,18 +121,6 @@ public class ReportCardBatchJobWorker {
             markTerminal(schoolId, item.id(), "ERROR", null, null, null, null, null, null, null, clip(ex.getMessage()));
             refreshCounts(schoolId, jobId);
         }
-    }
-
-    private UUID publishedSnapshot(UUID schoolId, UUID studentId, UUID periodId, UUID classId) {
-        return jdbc.query("""
-                SELECT v.id FROM bulletin_version v
-                 JOIN student_enrollment e ON e.id=v.enrollment_id
-                 WHERE v.school_id=? AND v.student_id=? AND v.reporting_period_id=? AND v.state='PUBLISHED'
-                   AND e.school_id=?
-                   AND (v.programme_class_id=? OR (v.programme_class_id IS NULL AND e.school_class_id=?))
-                ORDER BY v.published_at DESC NULLS LAST,v.created_at DESC LIMIT 1
-                """, rs -> rs.next() ? rs.getObject(1, UUID.class) : null,
-                schoolId, studentId, periodId, schoolId, classId, classId);
     }
 
     private void markTerminal(UUID schoolId, UUID itemId, String status, String fileName, String key, byte[] bytes,

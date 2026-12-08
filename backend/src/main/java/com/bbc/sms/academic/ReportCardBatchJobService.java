@@ -67,7 +67,10 @@ public class ReportCardBatchJobService {
                 .orElseThrow(() -> ApiException.notFound("Classe"));
         AcademicReportingPeriod period = periods.findByIdAndSchoolId(request.reportingPeriodId(), schoolId)
                 .orElseThrow(() -> ApiException.notFound("Période de résultat"));
-        accessPolicy.require(AcademicAccessPolicyService.Capability.REPORT_CARD_PUBLISH,
+        // Creating an archive is a printing operation. It follows the same
+        // scoped report-card-view permission as opening one pupil's bulletin;
+        // it does not publish or change an academic record.
+        accessPolicy.require(AcademicAccessPolicyService.Capability.CLASS_REPORT_CARD_VIEW,
                 period.getAcademicSessionId(), request.classId(), null, null, period.getStartDate());
         // Use the same current cohort roster as grade entry and the report-card
         // view. A class export must include pupils who enrolled after the
@@ -134,7 +137,7 @@ public class ReportCardBatchJobService {
     @Transactional
     public BulletinBatchJobView retry(UUID id, UUID itemId) {
         JobRow job = job(id);
-        assertJobAccess(job, AcademicAccessPolicyService.Capability.REPORT_CARD_PUBLISH);
+        assertJobAccess(job, AcademicAccessPolicyService.Capability.CLASS_REPORT_CARD_VIEW);
         if ("RUNNING".equals(job.status())) throw ApiException.conflict("La génération est déjà en cours");
         int changed;
         if (itemId == null) {
