@@ -115,7 +115,7 @@ public class ReportCardBatchJobWorker {
                             "PARENT", bytes, "bulletin-batch:" + jobId + ":" + item.id())
                     : null;
             markTerminal(schoolId, item.id(), "PUBLISHED", fileName, key, bytes, snapshot.id(), snapshot.version(),
-                    snapshot.snapshotHash(), document.id(), null);
+                    snapshot.snapshotHash(), document == null ? null : document.id(), null);
             refreshCounts(schoolId, jobId);
         } catch (Exception ex) {
             markTerminal(schoolId, item.id(), "ERROR", null, null, null, null, null, null, null, clip(ex.getMessage()));
