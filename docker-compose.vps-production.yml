@@ -15,7 +15,9 @@ services:
     environment:
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
       BBC_CORS_ORIGINS: ${PUBLIC_ORIGIN:?PUBLIC_ORIGIN must be set}
-      BBC_PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?PUBLIC_ORIGIN must be set}
+      # PUBLIC_ORIGIN can contain both the main domain and its www alias for
+      # CORS. A document QR code needs exactly one canonical URL, however.
+      BBC_PUBLIC_ORIGIN: ${BBC_PUBLIC_ORIGIN:-https://bbcomplex.com}
       BBC_JWT_SECRET: ${BBC_JWT_SECRET:?BBC_JWT_SECRET must be set}
       BBC_ADMIN_USERNAME: ${BBC_ADMIN_USERNAME:-admin}
       BBC_ADMIN_PASSWORD: ${BBC_ADMIN_PASSWORD:-}
