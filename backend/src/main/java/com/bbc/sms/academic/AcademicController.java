@@ -247,6 +247,15 @@ public class AcademicController {
                 .cacheControl(CacheControl.noStore()).body(archive);
     }
 
+    @GetMapping("/bulletin-batch-jobs/{id}/class-pdf")
+    @PreAuthorize("@perm.canAction('ACADEMIC_REPORT_CARD_VIEW') and @perm.staffOnly()")
+    public ResponseEntity<byte[]> downloadBulletinBatchClassPdf(@PathVariable UUID id) {
+        byte[] pdf = reportCardBatchJobService.classPdf(id);
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=bulletins-classe-" + id + ".pdf")
+                .cacheControl(CacheControl.noStore()).body(pdf);
+    }
+
     @GetMapping("/grade-entry")
     // Grade-entry visibility is resource-scoped: a Secondary Titulaire may
     // review a subject packet through GRADE_PACKET_REVIEW even when they are

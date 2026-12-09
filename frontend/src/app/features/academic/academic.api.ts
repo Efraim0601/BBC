@@ -244,6 +244,7 @@ export interface BulletinBatchJobView {
   totalItems: number; processedItems: number; publishedItems: number; blockedItems: number; errorItems: number;
   progressPercent: number; requestedAt: string; startedAt?: string | null; completedAt?: string | null;
   archiveAvailable: boolean; archiveSha256?: string | null; archiveSizeBytes?: number | null;
+  classPdfAvailable: boolean; classPdfSha256?: string | null; classPdfSizeBytes?: number | null;
   lastError?: string | null; version: number;
 }
 export interface BulletinBatchItemView {
@@ -451,6 +452,9 @@ export class AcademicApi {
   }
   downloadBulletinBatchJob(id: string): Observable<Blob> {
     return this.http.get(`${this.base}/bulletin-batch-jobs/${encodeURIComponent(id)}/download`, { responseType: 'blob' });
+  }
+  downloadBulletinBatchClassPdf(id: string): Observable<Blob> {
+    return this.http.get(`${this.base}/bulletin-batch-jobs/${encodeURIComponent(id)}/class-pdf`, { responseType: 'blob' });
   }
 
   secondaryCompetencyModels(params: { reportingPeriodId?: string; classId?: string; subjectId?: string; locale?: string } = {}): Observable<SecondaryCompetencyModelView[]> {

@@ -161,6 +161,7 @@ public class ReportCardBatchJobService {
                    SET status='QUEUED', processed_items=0, published_items=0,
                        blocked_items=0, error_items=0, completed_at=NULL,
                        archive_storage_key=NULL, archive_sha256=NULL, archive_size_bytes=NULL,
+                       class_pdf_storage_key=NULL, class_pdf_sha256=NULL, class_pdf_size_bytes=NULL,
                        last_error=NULL, version=version+1
                  WHERE school_id=? AND id=?
                 """, TenantContext.get(), id);
@@ -194,6 +195,16 @@ public class ReportCardBatchJobService {
         return worker.readArchive(job.archiveStorageKey());
     }
 
+    @Transactional(readOnly = true)
+    public byte[] classPdf(UUID id) {
+        JobRow job = job(id);
+        assertJobAccess(job, AcademicAccessPolicyService.Capability.CLASS_REPORT_CARD_VIEW);
+        if (job.classPdfStorageKey() == null || job.classPdfStorageKey().isBlank()) {
+            throw ApiException.conflict("Le document PDF de la classe n'est pas encore disponible");
+        }
+        return worker.readClassPdf(job.classPdfStorageKey());
+    }
+
     private void startAfterCommit(UUID id, UUID schoolId) {
         // The worker is asynchronous, so the servlet thread's authenticated
         // principal would otherwise be lost before snapshot/document policy
@@ -220,7 +231,8 @@ public class ReportCardBatchJobService {
                 SELECT id,school_id,academic_session_id,reporting_period_id,class_id,locale,status,
                        total_items,processed_items,published_items,blocked_items,error_items,
                        requested_by,requested_at,started_at,completed_at,archive_storage_key,
-                       archive_sha256,archive_size_bytes,last_error,version
+                       archive_sha256,archive_size_bytes,class_pdf_storage_key,class_pdf_sha256,
+                       class_pdf_size_bytes,last_error,version
                   FROM bulletin_batch_job WHERE school_id=? AND id=?
                 """, rs -> rs.next() ? new JobRow(
                         rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getObject(3, UUID.class),
@@ -228,7 +240,8 @@ public class ReportCardBatchJobService {
                         rs.getInt(8), rs.getInt(9), rs.getInt(10), rs.getInt(11), rs.getInt(12),
                         rs.getObject(13, UUID.class), rs.getObject(14, java.time.OffsetDateTime.class),
                         rs.getObject(15, java.time.OffsetDateTime.class), rs.getObject(16, java.time.OffsetDateTime.class),
-                        rs.getString(17), rs.getString(18), (Long) rs.getObject(19), rs.getString(20), rs.getLong(21)) : null,
+                        rs.getString(17), rs.getString(18), (Long) rs.getObject(19), rs.getString(20),
+                        rs.getString(21), (Long) rs.getObject(22), rs.getString(23), rs.getLong(24)) : null,
                 TenantContext.get(), id);
         if (row == null) throw ApiException.notFound("Lot de génération des bulletins");
         return row;
@@ -239,7 +252,8 @@ public class ReportCardBatchJobService {
         return new BulletinBatchJobView(x.id(), x.academicSessionId(), x.reportingPeriodId(), x.classId(), x.locale(),
                 x.status(), x.totalItems(), x.processedItems(), x.publishedItems(), x.blockedItems(), x.errorItems(),
                 progress, x.requestedAt(), x.startedAt(), x.completedAt(), x.archiveStorageKey() != null,
-                x.archiveSha256(), x.archiveSizeBytes(), x.lastError(), x.version());
+                x.archiveSha256(), x.archiveSizeBytes(), x.classPdfStorageKey() != null,
+                x.classPdfSha256(), x.classPdfSizeBytes(), x.lastError(), x.version());
     }
 
     private UUID currentUserId() {
@@ -254,6 +268,7 @@ public class ReportCardBatchJobService {
                           String locale, String status, int totalItems, int processedItems, int publishedItems,
                           int blockedItems, int errorItems, UUID requestedBy, java.time.OffsetDateTime requestedAt,
                           java.time.OffsetDateTime startedAt, java.time.OffsetDateTime completedAt,
-                          String archiveStorageKey, String archiveSha256, Long archiveSizeBytes, String lastError,
+                          String archiveStorageKey, String archiveSha256, Long archiveSizeBytes,
+                          String classPdfStorageKey, String classPdfSha256, Long classPdfSizeBytes, String lastError,
                           long version) {}
 }

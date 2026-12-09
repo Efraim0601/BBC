@@ -20,6 +20,10 @@ import com.google.zxing.BarcodeFormat;
 import com.google.zxing.client.j2se.MatrixToImageWriter;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -31,8 +35,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 /** Deterministic, server-side report-card renderer for the academic snapshot. */
 @Service
@@ -68,10 +74,20 @@ public class ReportCardPdfService {
     private final ProfilePhotoRepository photos;
     private final SchoolClassRepository classes;
     private final JdbcTemplate jdbc;
+    private final String publicOrigin;
 
+    @Autowired
+    public ReportCardPdfService(BulletinSnapshotService snapshots, ProfilePhotoRepository photos,
+                                SchoolClassRepository classes, JdbcTemplate jdbc,
+                                @Value("${bbc.public-origin:http://localhost:4200}") String publicOrigin) {
+        this.snapshots = snapshots; this.photos = photos; this.classes = classes; this.jdbc = jdbc;
+        this.publicOrigin = normalizePublicOrigin(publicOrigin);
+    }
+
+    /** Keeps renderer unit tests independent from application property wiring. */
     public ReportCardPdfService(BulletinSnapshotService snapshots, ProfilePhotoRepository photos,
                                 SchoolClassRepository classes, JdbcTemplate jdbc) {
-        this.snapshots = snapshots; this.photos = photos; this.classes = classes; this.jdbc = jdbc;
+        this(snapshots, photos, classes, jdbc, "http://localhost:4200");
     }
 
     public byte[] render(java.util.UUID snapshotId, boolean french) {
@@ -91,6 +107,7 @@ public class ReportCardPdfService {
         boolean reportFrench = secondary ? !"EN".equalsIgnoreCase(b.subsystem()) : french;
         boolean annual = annual(b);
         boolean computed = computed(b);
+        UUID verificationToken = verificationToken(b, reportFrench ? "fr" : "en");
         String templateFamily = b.evidence() == null || b.evidence().documentDesign() == null
                 ? null : b.evidence().documentDesign().templateFamily();
         try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -115,7 +132,7 @@ public class ReportCardPdfService {
                     }
                     summary(doc, page, y, b, reportFrench, false, true);
                     signatureBoxes(doc, page, y - SUMMARY_HEIGHT - BLOCK_GAP, reportFrench, branding, stamp, true);
-                    boolean qr = drawQr(doc, page, b, RIGHT - 44, 5, 44);
+                    boolean qr = drawQr(doc, page, verificationToken, RIGHT - 44, 5, 44);
                     footer(doc, page, reportFrench, qr);
                     doc.save(out);
                     return out.toByteArray();
@@ -164,7 +181,7 @@ public class ReportCardPdfService {
                 signatureBoxes(doc, page, y - SUMMARY_HEIGHT - BLOCK_GAP, reportFrench, branding, stamp, !secondary);
                 // The verification mark lives in the footer band so it never
                 // obscures the result table, conduct block, or signatures.
-                boolean qr = drawQr(doc, page, b, RIGHT - 44, 5, 44);
+                boolean qr = drawQr(doc, page, verificationToken, RIGHT - 44, 5, 44);
                 footer(doc, page, reportFrench, qr);
                 doc.save(out);
                 return out.toByteArray();
@@ -815,7 +832,7 @@ public class ReportCardPdfService {
                     fr ? (primary ? "Visa des parents" : "Visa du parent / tuteur") : "Parent / Guardian signature", x2 - x1 - 14);
             textShrunk(cs, bold(), 6.5f, 5.5f, x2 + 7, top - 12,
                     primary ? (fr ? "Visa de l'enseignant(e)" : "Teacher's signature")
-                            : fr ? "Nom et visa du professeur" : "Class master's signature", x3 - x2 - 14);
+                            : fr ? "Nom et visa de l'enseignant titulaire" : "Homeroom teacher's signature", x3 - x2 - 14);
             textShrunk(cs, bold(), 6.5f, 5.5f, x3 + 7, top - 12,
                     fr ? "Fait à " + schoolCity(branding) + ", le" : "At " + schoolCity(branding) + ", on", RIGHT - x3 - 14);
             // The head-of-school title sits at the foot of its cell, under the date line;
@@ -1369,13 +1386,21 @@ public class ReportCardPdfService {
         return font.getStringWidth(safeText(value)) / 1000f * size;
     }
 
-    /** QR payload is deliberately limited to an opaque snapshot checksum/id. */
-    private static boolean drawQr(PDDocument doc, PDPage page, BulletinSnapshotView b, float x, float y, float size) {
-        String hash = b.snapshotHash() == null ? "" : b.snapshotHash();
-        if (b.id() == null || hash.isBlank()) return false;
+    /**
+     * The QR contains a persistent random token, never learner data or grades. A preview
+     * does not always have a saved bulletin version yet, so using a snapshot ID here would
+     * silently omit the code from the very class printout staff need to verify.
+     */
+    private boolean drawQr(PDDocument doc, PDPage page, UUID verificationToken, float x, float y, float size) {
+        if (verificationToken == null) return false;
         try {
-            String payload = "/api/public/report-card-verification/" + b.id() + "?checksum=" + hash;
-            BitMatrix matrix = new QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 96, 96);
+            String payload = publicOrigin + "/api/public/report-card-verification/token/" + verificationToken + "/page";
+            var hints = new EnumMap<EncodeHintType, Object>(EncodeHintType.class);
+            hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
+            hints.put(EncodeHintType.MARGIN, 2);
+            // Build a high-resolution bitmap before it is placed in the PDF. It remains
+            // dependable at the small footer size on a physical A4 printout.
+            BitMatrix matrix = new QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 256, 256, hints);
             BufferedImage qr = MatrixToImageWriter.toBufferedImage(matrix);
             PDImageXObject image = LosslessFactory.createFromImage(doc, qr);
             try (PDPageContentStream cs = new PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true)) {
@@ -1383,6 +1408,40 @@ public class ReportCardPdfService {
             }
             return true;
         } catch (Exception ignored) { /* QR must never make a bulletin unprintable. */ return false; }
+    }
+
+    /** Creates or refreshes the same opaque verification token for an immutable card hash. */
+    private UUID verificationToken(BulletinSnapshotView bulletin, String locale) {
+        if (bulletin.snapshotHash() == null || bulletin.snapshotHash().isBlank()
+                || bulletin.studentId() == null || bulletin.reportingPeriodId() == null) return null;
+        try {
+            UUID schoolId = TenantContext.get();
+            if (schoolId == null) return null;
+            return jdbc.queryForObject("""
+                    INSERT INTO report_card_verification
+                        (school_id,verification_token,snapshot_id,student_id,programme_class_id,
+                         reporting_period_id,locale,snapshot_hash,document_state)
+                    VALUES (?,?,?,?,?,?,?,?,?)
+                    ON CONFLICT (school_id,snapshot_hash,locale) DO UPDATE
+                       SET snapshot_id=coalesce(EXCLUDED.snapshot_id,report_card_verification.snapshot_id),
+                           programme_class_id=coalesce(EXCLUDED.programme_class_id,report_card_verification.programme_class_id),
+                           document_state=EXCLUDED.document_state,
+                           updated_at=now()
+                    RETURNING verification_token
+                    """, UUID.class, schoolId, UUID.randomUUID(), bulletin.id(), bulletin.studentId(),
+                    bulletin.programmeClassId(), bulletin.reportingPeriodId(), locale, bulletin.snapshotHash(), bulletin.state());
+        } catch (Exception ignored) {
+            // A verification mark is an enhancement; never deny a report card because
+            // of a transient verification-store issue.
+            return null;
+        }
+    }
+
+    private static String normalizePublicOrigin(String value) {
+        String origin = value == null ? "" : value.trim();
+        if (!origin.startsWith("http://") && !origin.startsWith("https://")) origin = "http://localhost:4200";
+        while (origin.endsWith("/")) origin = origin.substring(0, origin.length() - 1);
+        return origin;
     }
 
     private static String blankJoin(String first, String second, String fallback) {

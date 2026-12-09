@@ -15,9 +15,12 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.io.MemoryUsageSetting;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.multipdf.PDFMergerUtility;
 
 import java.io.ByteArrayOutputStream;
+import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.OffsetDateTime;
@@ -64,6 +67,7 @@ public class ReportCardBatchJobWorker {
     }
 
     public byte[] readArchive(String key) { return storage.read(key); }
+    public byte[] readClassPdf(String key) { return storage.read(key); }
 
     private void run(UUID jobId, UUID schoolId) {
         JobScope scope = jdbc.query("""
@@ -167,6 +171,9 @@ public class ReportCardBatchJobWorker {
                         rs.getString(4), rs.getString(5), rs.getString(6), rs.getLong(7), rs.getString(8),
                         rs.getObject(9, UUID.class), rs.getObject(10, Long.class), rs.getString(11), rs.getObject(12, UUID.class)), schoolId, jobId);
         try (ByteArrayOutputStream out = new ByteArrayOutputStream(); ZipOutputStream zip = new ZipOutputStream(out, StandardCharsets.UTF_8)) {
+            byte[] classPdf = mergeClassPdf(files);
+            String classPdfKey = classPdf == null ? null
+                    : storage.store(schoolId.toString(), "bulletin-batch/" + jobId + "/class-report-cards", "pdf", classPdf);
             List<String> manifest = new ArrayList<>();
             manifest.add("student_id,student_name,status,file,sha256,size_bytes,snapshot_id,snapshot_version,snapshot_hash,document_id,error");
             for (ArchiveItem item : files) {
@@ -181,9 +188,39 @@ public class ReportCardBatchJobWorker {
             zip.putNextEntry(new ZipEntry("manifest.csv")); zip.write(String.join("\n", manifest).getBytes(StandardCharsets.UTF_8)); zip.closeEntry(); zip.finish();
             byte[] archive = out.toByteArray();
             String key = storage.store(schoolId.toString(), "bulletin-batch/" + jobId + "/archive", "zip", archive);
-            jdbc.update("UPDATE bulletin_batch_job SET archive_storage_key=?,archive_sha256=?,archive_size_bytes=?,version=version+1 WHERE school_id=? AND id=?", key, sha256(archive), (long) archive.length, schoolId, jobId);
+            jdbc.update("""
+                    UPDATE bulletin_batch_job
+                       SET archive_storage_key=?,archive_sha256=?,archive_size_bytes=?,
+                           class_pdf_storage_key=?,class_pdf_sha256=?,class_pdf_size_bytes=?,version=version+1
+                     WHERE school_id=? AND id=?
+                    """, key, sha256(archive), (long) archive.length, classPdfKey,
+                    classPdf == null ? null : sha256(classPdf), classPdf == null ? null : (long) classPdf.length,
+                    schoolId, jobId);
         } catch (Exception ex) {
             jdbc.update("UPDATE bulletin_batch_job SET status='FAILED',completed_at=now(),last_error=?,version=version+1 WHERE school_id=? AND id=?", clip(ex.getMessage()), schoolId, jobId);
+        }
+    }
+
+    /**
+     * The print-ready class document contains only the pupils' cards, in roster
+     * order. The ZIP remains available for individual filing and the extra class
+     * statistics/PV documents, but no longer forces staff to print one file at a time.
+     */
+    private byte[] mergeClassPdf(List<ArchiveItem> files) throws Exception {
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            PDFMergerUtility merger = new PDFMergerUtility();
+            int documents = 0;
+            for (ArchiveItem item : files) {
+                if (item.fileStorageKey() == null || item.fileStorageKey().isBlank()) continue;
+                // PDFMergerUtility copies the source objects during the merge. It avoids
+                // retaining COS streams from an already-closed individual PDDocument.
+                merger.addSource(new ByteArrayInputStream(storage.read(item.fileStorageKey())));
+                documents++;
+            }
+            if (documents == 0) return null;
+            merger.setDestinationStream(out);
+            merger.mergeDocuments(MemoryUsageSetting.setupMixed(32L * 1024L * 1024L));
+            return out.toByteArray();
         }
     }
 

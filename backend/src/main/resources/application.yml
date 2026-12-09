@@ -37,6 +37,10 @@ server:
     include-message: always
 
 bbc:
+  # Public, canonical origin used in machine-readable document verification
+  # links. A scanned QR code must contain a full URL, not an application-relative
+  # path that only works after somebody has already opened BBC SMS.
+  public-origin: ${BBC_PUBLIC_ORIGIN:http://localhost:4200}
   security:
     # 256-bit base64 secret. OVERRIDE in production via env BBC_JWT_SECRET.
     jwt-secret: ${BBC_JWT_SECRET:Y2hhbmdlLW1lLXRoaXMtaXMtYS1kZXYtb25seS1zZWNyZXQtMzJieXRlcyE=}

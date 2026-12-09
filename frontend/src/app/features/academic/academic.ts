@@ -150,7 +150,7 @@ const appreciation = (avg: number, fr: boolean): string => {
               [attr.title]="fr() ? 'Préparer une archive à télécharger avec les bulletins de la classe et de la période choisies.' : 'Prepare a downloadable archive with the report cards for the selected class and period.'"
               class="inline-flex items-center justify-center gap-2 min-h-11 sm:min-h-9 px-3.5 py-2 text-sm font-semibold rounded-lg bg-brand-600 hover:bg-brand-700 text-white disabled:opacity-50">
               <bbc-icon name="download" [s]="16" />
-              {{ fr() ? 'Préparer l’archive (ZIP)' : 'Prepare report-card archive (ZIP)' }}
+              {{ fr() ? 'Imprimer la classe (PDF)' : 'Print class report cards (PDF)' }}
             </button>
           }
           @if (mode() === 'bulletin' && bulletin()) {
@@ -1050,11 +1050,11 @@ const appreciation = (avg: number, fr: boolean): string => {
               <div>
                 <div class="text-lg font-bold text-ink">{{ fr() ? 'Imprimer les bulletins de la classe' : 'Print the class report cards' }}</div>
                 <div class="text-sm text-mute mt-1">{{ selectedClass() }} · {{ selectedReportingPeriodCode() || selectedReportingPeriodId() }}</div>
-                <div class="text-xs text-mute mt-2 max-w-2xl">{{ fr() ? '1. Préparez l’archive. 2. Attendez « Terminé ». 3. Téléchargez le fichier ZIP, puis ouvrez les PDF pour les imprimer. Cette préparation se poursuit pendant que vous restez sur cette page.' : '1. Prepare the archive. 2. Wait for “Completed”. 3. Download the ZIP, then open the PDFs to print them. Preparation continues while you stay on this page.' }}</div>
+                <div class="text-xs text-mute mt-2 max-w-2xl">{{ fr() ? '1. Préparez le document de la classe. 2. Attendez « Terminé ». 3. Téléchargez le PDF unique et imprimez-le : un bulletin par élève, dans un seul document. L’archive ZIP reste disponible si vous avez besoin des fichiers séparés.' : '1. Prepare the class document. 2. Wait for “Completed”. 3. Download one PDF and print it: one report card per pupil in a single document. The ZIP remains available if you need separate files.' }}</div>
               </div>
               <button (click)="startBatchGeneration()" [disabled]="batchBusy() || !selectedClassId() || !selectedReportingPeriodId()"
                 class="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold disabled:opacity-50">
-                <bbc-icon name="download" [s]="16" /> {{ batchBusy() ? (fr() ? 'Préparation…' : 'Preparing…') : (fr() ? 'Préparer l’archive' : 'Prepare archive') }}
+                <bbc-icon name="download" [s]="16" /> {{ batchBusy() ? (fr() ? 'Préparation…' : 'Preparing…') : (fr() ? 'Préparer le document de la classe' : 'Prepare class document') }}
               </button>
             </div>
             @if (batchJob(); as job) {
@@ -1064,16 +1064,18 @@ const appreciation = (avg: number, fr: boolean): string => {
                   <div class="text-xs text-mute">{{ job.processedItems }}/{{ job.totalItems }} {{ fr() ? 'traités' : 'processed' }}</div>
                 </div>
                 <div class="h-2 rounded-full bg-white border border-brand-100 overflow-hidden mt-3"><div class="h-full bg-brand-600 transition-all" [style.width.%]="job.progressPercent"></div></div>
-                <div class="grid grid-cols-2 md:grid-cols-5 gap-2 mt-4 text-xs">
+                <div class="grid grid-cols-2 md:grid-cols-6 gap-2 mt-4 text-xs">
                   <div><span class="text-mute">{{ fr() ? 'Générés' : 'Generated' }}</span><div class="font-bold text-emerald-700">{{ job.publishedItems }}</div></div>
                   <div><span class="text-mute">{{ fr() ? 'À revoir' : 'Needs review' }}</span><div class="font-bold text-amber-700">{{ job.blockedItems }}</div></div>
                   <div><span class="text-mute">{{ fr() ? 'Erreurs' : 'Errors' }}</span><div class="font-bold text-rose-700">{{ job.errorItems }}</div></div>
                   <div><span class="text-mute">{{ fr() ? 'Avancement' : 'Progress' }}</span><div class="font-bold text-ink">{{ job.progressPercent }}%</div></div>
+                  <div><span class="text-mute">{{ fr() ? 'Document PDF' : 'Class PDF' }}</span><div class="font-bold text-ink">{{ job.classPdfAvailable ? (job.classPdfSizeBytes || 0) + ' B' : '—' }}</div></div>
                   <div><span class="text-mute">{{ fr() ? 'Archive' : 'Archive' }}</span><div class="font-bold text-ink">{{ job.archiveAvailable ? (job.archiveSizeBytes || 0) + ' B' : '—' }}</div></div>
                 </div>
                 @if (job.lastError) { <div class="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">{{ job.lastError }}</div> }
                 <div class="flex flex-wrap gap-2 mt-4">
-                  @if (job.archiveAvailable) { <button (click)="downloadBatchArchive(job)" class="h-9 px-3 rounded-lg bg-emerald-600 text-white text-sm font-semibold">{{ fr() ? 'Télécharger l’archive' : 'Download archive' }}</button> }
+                  @if (job.classPdfAvailable) { <button (click)="downloadBatchClassPdf(job)" class="h-9 px-3 rounded-lg bg-emerald-600 text-white text-sm font-semibold">{{ fr() ? 'Télécharger le document de la classe (PDF)' : 'Download class document (PDF)' }}</button> }
+                  @if (job.archiveAvailable) { <button (click)="downloadBatchArchive(job)" class="h-9 px-3 rounded-lg border border-slate-300 bg-white text-ink text-sm font-semibold">{{ fr() ? 'Archive ZIP (fichiers séparés)' : 'ZIP archive (separate files)' }}</button> }
                   @if ((job.blockedItems + job.errorItems) > 0 && job.status !== 'RUNNING' && job.status !== 'QUEUED') { <button (click)="retryBatch(job)" [disabled]="batchBusy()" class="h-9 px-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 text-sm font-semibold">{{ fr() ? 'Réessayer les bulletins en échec' : 'Retry failed report cards' }}</button> }
                 </div>
               </div>
@@ -1086,7 +1088,7 @@ const appreciation = (avg: number, fr: boolean): string => {
             }
           </bbc-card>
           @if (batchJobs().length) {
-            <bbc-card title="{{ fr() ? 'Archives préparées' : 'Prepared archives' }}" subtitle="{{ fr() ? 'Les archives restent disponibles après la fin du traitement.' : 'Archives remain available after processing completes.' }}">
+            <bbc-card title="{{ fr() ? 'Documents préparés' : 'Prepared documents' }}" subtitle="{{ fr() ? 'Les PDF de classe et les archives restent disponibles après la fin du traitement.' : 'Class PDFs and archives remain available after processing completes.' }}">
               <div class="space-y-2">@for (job of batchJobs(); track job.id) { <button type="button" (click)="selectBatchJob(job)" class="w-full flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2 text-left hover:border-brand-300 hover:bg-brand-50/30"><span class="font-semibold text-ink">{{ job.id.slice(0, 8) }} · {{ job.requestedAt | date:'short' }}</span><span class="text-xs text-mute">{{ batchStatusLabel(job.status) }} · {{ job.publishedItems }}/{{ job.totalItems }}</span></button> }</div>
             </bbc-card>
           }
@@ -1619,7 +1621,7 @@ export class AcademicComponent {
     if (!classId || !periodId || this.batchBusy()) return;
     this.batchBusy.set(true);
     this.api.createBulletinBatchJob({ classId, reportingPeriodId: periodId, locale: this.fr() ? 'fr' : 'en' }).subscribe({
-      next: (job) => { this.batchBusy.set(false); this.batchJob.set(job); this.loadBatchJobs(); this.pollBatch(job.id); this.notice.set({ ok: true, text: this.fr() ? 'Archive en préparation. Attendez « Terminé », puis téléchargez-la.' : 'Archive is being prepared. Wait for “Completed”, then download it.' }); },
+      next: (job) => { this.batchBusy.set(false); this.batchJob.set(job); this.loadBatchJobs(); this.pollBatch(job.id); this.notice.set({ ok: true, text: this.fr() ? 'Document de classe en préparation. Attendez « Terminé », puis téléchargez le PDF unique.' : 'Class document is being prepared. Wait for “Completed”, then download the single PDF.' }); },
       error: (e) => { this.batchBusy.set(false); this.fail(e); },
     });
   }
@@ -1636,6 +1638,13 @@ export class AcademicComponent {
   protected downloadBatchArchive(job: BulletinBatchJobView): void {
     this.api.downloadBulletinBatchJob(job.id).subscribe({
       next: (blob) => { const url = URL.createObjectURL(blob); const anchor = window.document.createElement('a'); anchor.href = url; anchor.download = `bulletin-batch-${job.id}.zip`; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); },
+      error: (e) => this.fail(e),
+    });
+  }
+
+  protected downloadBatchClassPdf(job: BulletinBatchJobView): void {
+    this.api.downloadBulletinBatchClassPdf(job.id).subscribe({
+      next: (blob) => { const url = URL.createObjectURL(blob); const anchor = window.document.createElement('a'); anchor.href = url; anchor.download = `bulletins-classe-${job.id}.pdf`; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); },
       error: (e) => this.fail(e),
     });
   }

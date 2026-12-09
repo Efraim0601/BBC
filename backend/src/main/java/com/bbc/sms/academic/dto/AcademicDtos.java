@@ -320,7 +320,8 @@ public class AcademicDtos {
                                        int publishedItems, int blockedItems, int errorItems, int progressPercent,
                                        java.time.OffsetDateTime requestedAt, java.time.OffsetDateTime startedAt,
                                        java.time.OffsetDateTime completedAt, boolean archiveAvailable,
-                                       String archiveSha256, Long archiveSizeBytes, String lastError, long version) {}
+                                       String archiveSha256, Long archiveSizeBytes, boolean classPdfAvailable,
+                                       String classPdfSha256, Long classPdfSizeBytes, String lastError, long version) {}
 
     public record BulletinBatchItemView(UUID id, UUID studentId, String studentName, String status,
                                         int attempts, String fileName, long sizeBytes, String error) {}
