@@ -160,6 +160,13 @@ const appreciation = (avg: number, fr: boolean): string => {
             </button>
           }
           @if ((mode() === 'pv' || mode() === 'overview') && pv()) {
+            @if (classStudents().length) {
+              <button (click)="downloadClassRoster()"
+                [attr.title]="fr() ? 'Télécharger la liste des élèves de cette classe au format PDF.' : 'Download this class pupil list as a PDF.'"
+                class="inline-flex items-center justify-center gap-2 min-h-11 sm:min-h-9 px-3.5 py-2 text-sm font-semibold rounded-lg bg-white border border-slate-200 text-ink hover:bg-slate-50">
+                <bbc-icon name="download" [s]="16" /> {{ fr() ? 'Télécharger la liste' : 'Download pupil list' }}
+              </button>
+            }
             <button (click)="print()"
               class="inline-flex items-center justify-center gap-2 min-h-11 sm:min-h-9 px-3.5 py-2 text-sm font-semibold rounded-lg bg-white border border-slate-200 text-ink hover:bg-slate-50">
               <bbc-icon name="printer" [s]="16" /> {{ fr() ? 'Imprimer' : 'Print' }}
@@ -2275,6 +2282,40 @@ export class AcademicComponent {
       next: (p) => { if (this.selectedClass() === cls && this.sequence() === sequence) this.pv.set(p); },
       error: (e) => { if (this.selectedClass() === cls && this.sequence() === sequence) { this.pv.set(null); this.fail(e); } },
     });
+  }
+
+  /**
+   * The roster was fetched through the same session-and-class-scoped endpoint
+   * used by the bulletin picker.  It therefore cannot reveal a class that the
+   * current teacher is not already allowed to see.
+   */
+  protected async downloadClassRoster(): Promise<void> {
+    const className = this.selectedClass().trim();
+    const roster = this.classStudents();
+    if (!className || !roster.length) return;
+
+    const { renderClassRosterPdf } = await import('./class-roster-pdf');
+    const bytes = await renderClassRosterPdf(roster.map((student) => ({
+      matricule: student.matricule,
+      name: student.name,
+      sex: student.sex,
+    })), {
+      french: this.fr(),
+      className,
+      homeroomTeacher: this.classMasterName(),
+    });
+    const buffer = new Uint8Array(bytes.byteLength);
+    buffer.set(bytes);
+    const blob = new Blob([buffer.buffer], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `liste-eleves-${className.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'classe'}.pdf`;
+    anchor.style.display = 'none';
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    URL.revokeObjectURL(url);
   }
 
   private clearBulletinState(): void {
