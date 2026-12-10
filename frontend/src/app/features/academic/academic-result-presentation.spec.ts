@@ -20,7 +20,7 @@ describe('computed bulletin presentation', () => {
   it('allows a teacher to reopen only their own saved sheet', () => {
     expect(canReopenOwnGradePacket({packetStatus:'ACCEPTED',capabilities:{canReopenOwn:true} as any})).toBe(true);
     expect(canReopenOwnGradePacket({packetStatus:'SUBMITTED',capabilities:{canReopenOwn:true} as any})).toBe(true);
-    expect(canReopenOwnGradePacket({packetStatus:'LOCKED',capabilities:{canReopenOwn:true} as any})).toBe(false);
+    expect(canReopenOwnGradePacket({packetStatus:'LOCKED',capabilities:{canReopenOwn:true} as any})).toBe(true);
     expect(canReopenOwnGradePacket({packetStatus:'ACCEPTED',capabilities:{canReopenOwn:false} as any})).toBe(false);
   });
   it('keeps missing current marks visible instead of rendering zero', () => {

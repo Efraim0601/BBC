@@ -96,7 +96,7 @@ export const canReturnGradePacket = (
 /** A teacher may reopen only the sheet they personally saved. */
 export const canReopenOwnGradePacket = (
   entry: Pick<GradeEntryView, 'packetStatus' | 'capabilities'>,
-): boolean => ['SUBMITTED', 'ACCEPTED'].includes(entry.packetStatus)
+): boolean => ['SUBMITTED', 'ACCEPTED', 'LOCKED'].includes(entry.packetStatus)
   && entry.capabilities?.canReopenOwn === true;
 
 /**

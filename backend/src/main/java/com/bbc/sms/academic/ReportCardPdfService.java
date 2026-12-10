@@ -104,7 +104,12 @@ public class ReportCardPdfService {
         byte[] photoBytes = snapshotPhoto(b);
         BrandingRenderData branding = branding(b);
         boolean secondary = isSecondary(b);
-        boolean reportFrench = secondary ? !"EN".equalsIgnoreCase(b.subsystem()) : french;
+        // A report card belongs to the pupil's programme, not to the language
+        // that the staff member happened to select in the application. Before
+        // this, primary EN cards printed in French whenever an administrator
+        // generated them from the French interface. Keep the caller's locale
+        // only as a safe fallback for legacy cards with no subsystem recorded.
+        boolean reportFrench = reportLanguageIsFrench(b.subsystem(), french);
         boolean annual = annual(b);
         boolean computed = computed(b);
         UUID verificationToken = verificationToken(b, reportFrench ? "fr" : "en");
@@ -1251,6 +1256,15 @@ public class ReportCardPdfService {
         String family = b.evidence() == null || b.evidence().documentDesign() == null ? "" :
                 String.valueOf(b.evidence().documentDesign().templateFamily()).toUpperCase(Locale.ROOT);
         return code.contains("ANNUAL") || label.contains("ANNUAL") || label.contains("ANNUEL") || family.endsWith("ANNUAL");
+    }
+
+    private static boolean reportLanguageIsFrench(String subsystem, boolean requestedFrench) {
+        String value = subsystem == null ? "" : subsystem.trim().toUpperCase(Locale.ROOT);
+        return switch (value) {
+            case "EN", "ENGLISH", "ANGLOPHONE" -> false;
+            case "FR", "FRENCH", "FRANCOPHONE" -> true;
+            default -> requestedFrench;
+        };
     }
 
     private static boolean computed(BulletinSnapshotView b) {

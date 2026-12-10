@@ -187,6 +187,21 @@ class ReportCardPdfServiceTest {
     }
 
     @Test
+    void rendersAnglophonePrimaryCardsInEnglishEvenWhenTheViewerRequestedFrench() throws Exception {
+        byte[] bytes = renderAnnual(List.of(annualLine("ENG", "English Language", "BAYI Mireille")),
+                "primary", "EN", true);
+
+        try (PDDocument document = PDDocument.load(bytes)) {
+            String text = flatText(document);
+            assertThat(text).contains("ANNUAL REPORT SHEET", "SCHOOL YEAR", "PUPIL ID:",
+                    "Total marks", "PUPIL'S PERFORMANCE", "TEACHER'S OBSERVATIONS", "HEAD TEACHER");
+            assertThat(text).doesNotContain("BULLETIN SCOLAIRE", "ANNÉE SCOLAIRE", "TOTAL DES NOTES",
+                    "TRAVAIL DE L'ÉLÈVE", "OBSERVATIONS DE L'ENSEIGNANT", "DIRECTEUR");
+        }
+        writeQa("primary-annual-en-from-french-viewer.pdf", bytes);
+    }
+
+    @Test
     void rendersSecondaryAnnualWithFifteenSubjectsOnASinglePage() throws Exception {
         List<BulletinLineView> lines = IntStream.rangeClosed(1, 15)
                 .mapToObj(i -> annualLine("SUBJECT" + i, "Subject " + i, "TEACHER " + i)).toList();

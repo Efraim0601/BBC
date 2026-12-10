@@ -160,9 +160,11 @@ public class GradeEntryService {
                 && (packet == null || !sameReviewer(packet.getSubmittedBy(), currentUserId()));
         // A teacher may correct only the sheet they personally saved. This is
         // deliberately separate from management review: it never lets them
-        // reopen a colleague's sheet or a locked one.
+        // reopen a colleague's sheet. Locked packets are included here because
+        // they can be historical packets created by the previous workflow;
+        // reopening still observes the grade-entry/correction windows below.
         boolean canReopenOwn = packet != null
-                && Set.of("SUBMITTED", "ACCEPTED").contains(packet.getStatus())
+                && Set.of("SUBMITTED", "ACCEPTED", "LOCKED").contains(packet.getStatus())
                 && sameReviewer(packet.getSubmittedBy(), currentUserId())
                 && editScope;
         int completed = (int) rows.stream().filter(r -> rowComplete(definition, r, subject.remarkRequired())).count();
@@ -268,7 +270,7 @@ public class GradeEntryService {
      * A direct save makes a sheet report-card ready immediately. Its author
      * may reopen that same sheet during the ordinary grade-entry window to
      * correct an error, then save it again. Management retains the broader
-     * independent RETURN workflow for a colleague's sheet or a locked sheet.
+     * independent RETURN workflow for a colleague's sheet.
      */
     @Transactional
     public GradeEntryView reopenOwn(GradeEntryReopenRequest in) {
@@ -291,7 +293,7 @@ public class GradeEntryService {
         if (in.packetVersion() != null && in.packetVersion() != packet.getVersion()) {
             throw ApiException.conflict("La feuille de saisie a été modifiée entre-temps. Rechargez-la.");
         }
-        if (!Set.of("SUBMITTED", "ACCEPTED").contains(packet.getStatus())) {
+        if (!Set.of("SUBMITTED", "ACCEPTED", "LOCKED").contains(packet.getStatus())) {
             throw ApiException.conflict("Seule une feuille enregistrée peut être rouverte par son enseignant.");
         }
         if (!sameReviewer(packet.getSubmittedBy(), currentUserId())) {

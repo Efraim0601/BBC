@@ -138,7 +138,7 @@ class GradeEntryServiceWorkflowTest {
     }
 
     @Test
-    void teacherCanReopenOnlyTheirOwnSavedSheet() {
+    void teacherCanReopenOnlyTheirOwnSavedOrLockedSheet() {
         TenantContext.set(schoolId);
         UUID authorId = UUID.randomUUID();
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
@@ -192,15 +192,18 @@ class GradeEntryServiceWorkflowTest {
         GradeEntryService service = spy(raw);
         doReturn(null).when(service).view(periodId, classId, "MATH");
 
-        service.reopenOwn(new com.bbc.sms.academic.dto.AcademicDtos.GradeEntryReopenRequest(
-                periodId, classId, "math", null));
+        for (String status : List.of("ACCEPTED", "LOCKED")) {
+            packet.setStatus(status);
+            service.reopenOwn(new com.bbc.sms.academic.dto.AcademicDtos.GradeEntryReopenRequest(
+                    periodId, classId, "math", null));
+            assertThat(packet.getStatus()).isEqualTo("RETURNED");
+        }
 
-        assertThat(packet.getStatus()).isEqualTo("RETURNED");
-        verify(windows).assertOpen(periodId, AcademicWindowPolicyService.Action.GRADE_ENTRY);
-        verify(access).require(AcademicAccessPolicyService.Capability.SUBJECT_GRADE_EDIT,
+        verify(windows, times(2)).assertOpen(periodId, AcademicWindowPolicyService.Action.GRADE_ENTRY);
+        verify(access, times(2)).require(AcademicAccessPolicyService.Capability.SUBJECT_GRADE_EDIT,
                 sessionId, classId, "MATH", null, periodStart);
-        verify(packets()).saveAndFlush(packet);
-        verify(jdbc).update(contains("UPDATE academic_grade g SET workflow_status=?"), eq("RETURNED"),
+        verify(packets(), times(2)).saveAndFlush(packet);
+        verify(jdbc, times(2)).update(contains("UPDATE academic_grade g SET workflow_status=?"), eq("RETURNED"),
                 eq(schoolId), eq(periodId), eq("MATH"), eq(classId));
     }
 
