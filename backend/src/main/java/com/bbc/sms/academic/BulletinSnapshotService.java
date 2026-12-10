@@ -1358,7 +1358,7 @@ public class BulletinSnapshotService {
         List<Calculation> eligible = new ArrayList<>();
         for (UUID peerId : roster) {
             Calculation c = calculateCurrent(peerId, period, context);
-            if (c.blockers().isEmpty()) eligible.add(c);
+            if (eligibleForClassProfile(c.average(), c.blockers())) eligible.add(c);
         }
         if (eligible.isEmpty()) return copyWithStats(own, null, roster.size(),
                 new ClassStatsView(null, null, null, 0, null, 0));
@@ -1374,6 +1374,27 @@ public class BulletinSnapshotService {
         Integer rank = own.blockers().isEmpty() && own.average() != null ? 1 + (int) averages.stream().filter(x -> x.compareTo(own.average()) > 0).count() : null;
         ClassStatsView stats = new ClassStatsView(classAverage, minimum, maximum, successCount, successRate, averages.size());
         return copyWithStats(own, rank, roster.size(), stats);
+    }
+
+    /**
+     * Class-profile figures must be based on each pupil's own complete marks.
+     * A grade packet is shared by a whole class, though: while a teacher still
+     * has one pupil to finish, its DRAFT/SUBMITTED state used to add the same
+     * provisional blocker to every pupil and consequently made a perfectly
+     * valid class profile disappear from every report card. Those two packet
+     * states are workflow notices, not evidence that this particular pupil's
+     * marks are incomplete. All other blockers still exclude the pupil.
+     */
+    static boolean eligibleForClassProfile(BigDecimal average, List<String> blockers) {
+        if (average == null) return false;
+        return (blockers == null ? List.<String>of() : blockers).stream()
+                .allMatch(BulletinSnapshotService::isClassWideProvisionalPacketBlocker);
+    }
+
+    private static boolean isClassWideProvisionalPacketBlocker(String blocker) {
+        String code = blocker == null ? "" : blocker.trim().toUpperCase(Locale.ROOT);
+        return code.equals("GRADE_PACKET_DRAFT") || code.endsWith(":GRADE_PACKET_DRAFT")
+                || code.equals("GRADE_PACKET_SUBMITTED") || code.endsWith(":GRADE_PACKET_SUBMITTED");
     }
 
     private Calculation copyWithStats(Calculation source, Integer rank, int classSize, ClassStatsView stats) {
