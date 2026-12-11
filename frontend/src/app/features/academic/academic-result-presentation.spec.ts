@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { academicBulletinTitle, canOpenGradeEntry, canReopenOwnGradePacket, canReviewGradePacket, canReturnGradePacket, computedPeriodCodes, formatAcademicMark, isReadOnlyGradeOversight, isReadOnlyGradeSheet } from './academic';
+import { describe, expect, it, vi } from 'vitest';
+import { academicBulletinTitle, canOpenGradeEntry, canReopenOwnGradePacket, canReviewGradePacket, canReturnGradePacket, computedPeriodCodes, formatAcademicMark, isReadOnlyGradeOversight, isReadOnlyGradeSheet, startAcademicBlobDownload } from './academic';
 
 describe('computed bulletin presentation', () => {
   it('marks locked sheets read-only even for their assigned teacher', () => {
@@ -71,5 +71,36 @@ describe('computed bulletin presentation', () => {
   it('does not expose grade entry to a read-only academic user', () => {
     expect(canOpenGradeEntry(() => 'DENY')).toBe(false);
     expect(canOpenGradeEntry((code) => code === 'ACADEMIC_SUBJECT_GRADE_VIEW' ? 'CONTEXT_REQUIRED' : 'DENY')).toBe(true);
+  });
+
+  it('attaches a class-PDF link before clicking and keeps it alive for mobile downloads', () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function(this: HTMLAnchorElement) {
+      expect(document.body.contains(this)).toBe(true);
+      expect(this.download).toBe('bulletins-classe-test.pdf');
+    });
+    const urlApi = { createObjectURL: vi.fn(() => 'blob:class-report-cards'), revokeObjectURL: vi.fn() };
+    const queued: Array<{ callback: () => void; delay: number }> = [];
+
+    try {
+      startAcademicBlobDownload(
+        new Blob(['report cards'], { type: 'application/pdf' }),
+        'bulletins-classe-test.pdf',
+        document,
+        urlApi,
+        (callback, delay) => { queued.push({ callback, delay }); return 1; },
+      );
+
+      expect(click).toHaveBeenCalledOnce();
+      expect(urlApi.createObjectURL).toHaveBeenCalledOnce();
+      expect(queued).toHaveLength(1);
+      expect(queued[0].delay).toBe(15_000);
+      expect(document.querySelector('a[download="bulletins-classe-test.pdf"]')).not.toBeNull();
+
+      queued[0].callback();
+      expect(document.querySelector('a[download="bulletins-classe-test.pdf"]')).toBeNull();
+      expect(urlApi.revokeObjectURL).toHaveBeenCalledWith('blob:class-report-cards');
+    } finally {
+      click.mockRestore();
+    }
   });
 });

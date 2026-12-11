@@ -71,6 +71,31 @@ export const hasAttendanceCorrection = (
   || Number(input.unjustifiedAbsenceHours) > 0
   || Number(input.lateMinutes) > 0;
 
+/**
+ * Starts an authenticated Blob download in a way that remains reliable on
+ * mobile browsers: the temporary link is attached to the document during the
+ * click and remains alive long enough for the browser's download manager.
+ */
+export const startAcademicBlobDownload = (
+  blob: Blob,
+  filename: string,
+  documentRef: Document = window.document,
+  urlApi: Pick<typeof URL, 'createObjectURL' | 'revokeObjectURL'> = URL,
+  schedule: (callback: () => void, delay: number) => number = (callback, delay) => window.setTimeout(callback, delay),
+): void => {
+  const url = urlApi.createObjectURL(blob);
+  const anchor = documentRef.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.hidden = true;
+  documentRef.body.appendChild(anchor);
+  anchor.click();
+  schedule(() => {
+    anchor.remove();
+    urlApi.revokeObjectURL(url);
+  }, 15_000);
+};
+
 export const academicBulletinTitle = (b: Pick<BulletinView, 'product' | 'reportingPeriodType' | 'reportingPeriodCode' | 'reportingPeriodLabel' | 'sequence'>, fr: boolean): string => {
   const code = b.reportingPeriodCode || '';
   if (b.product === 'ANNUAL' || b.reportingPeriodType === 'ANNUAL_RESULT') return fr ? 'BULLETIN ANNUEL' : 'ANNUAL REPORT CARD';
@@ -1074,8 +1099,8 @@ const appreciation = (avg: number, fr: boolean): string => {
                 </div>
                 @if (job.lastError) { <div class="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">{{ job.lastError }}</div> }
                 <div class="flex flex-wrap gap-2 mt-4">
-                  @if (job.classPdfAvailable) { <button (click)="downloadBatchClassPdf(job)" class="h-9 px-3 rounded-lg bg-emerald-600 text-white text-sm font-semibold">{{ fr() ? 'Télécharger le document de la classe (PDF)' : 'Download class document (PDF)' }}</button> }
-                  @if (job.archiveAvailable) { <button (click)="downloadBatchArchive(job)" class="h-9 px-3 rounded-lg border border-slate-300 bg-white text-ink text-sm font-semibold">{{ fr() ? 'Archive ZIP (fichiers séparés)' : 'ZIP archive (separate files)' }}</button> }
+                  @if (job.classPdfAvailable) { <button (click)="downloadBatchClassPdf(job)" [disabled]="batchDownloadBusy() !== null" class="h-9 px-3 rounded-lg bg-emerald-600 text-white text-sm font-semibold disabled:opacity-60">{{ batchDownloadBusy() === 'PDF' ? (fr() ? 'Téléchargement…' : 'Downloading…') : (fr() ? 'Télécharger le document de la classe (PDF)' : 'Download class document (PDF)') }}</button> }
+                  @if (job.archiveAvailable) { <button (click)="downloadBatchArchive(job)" [disabled]="batchDownloadBusy() !== null" class="h-9 px-3 rounded-lg border border-slate-300 bg-white text-ink text-sm font-semibold disabled:opacity-60">{{ batchDownloadBusy() === 'ZIP' ? (fr() ? 'Téléchargement…' : 'Downloading…') : (fr() ? 'Archive ZIP (fichiers séparés)' : 'ZIP archive (separate files)') }}</button> }
                   @if ((job.blockedItems + job.errorItems) > 0 && job.status !== 'RUNNING' && job.status !== 'QUEUED') { <button (click)="retryBatch(job)" [disabled]="batchBusy()" class="h-9 px-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 text-sm font-semibold">{{ fr() ? 'Réessayer les bulletins en échec' : 'Retry failed report cards' }}</button> }
                 </div>
               </div>
@@ -1323,6 +1348,8 @@ export class AcademicComponent {
   protected batchJobs = signal<BulletinBatchJobView[]>([]);
   protected batchItems = signal<BulletinBatchItemView[]>([]);
   protected batchBusy = signal(false);
+  /** Prevent concurrent file requests and make a large mobile download visible. */
+  protected batchDownloadBusy = signal<'PDF' | 'ZIP' | null>(null);
   private batchPollId: string | null = null;
   private rosterRequestKey = '';
   private gradeEntryRequestId = 0;
@@ -1636,16 +1663,28 @@ export class AcademicComponent {
   }
 
   protected downloadBatchArchive(job: BulletinBatchJobView): void {
+    if (this.batchDownloadBusy()) return;
+    this.batchDownloadBusy.set('ZIP');
     this.api.downloadBulletinBatchJob(job.id).subscribe({
-      next: (blob) => { const url = URL.createObjectURL(blob); const anchor = window.document.createElement('a'); anchor.href = url; anchor.download = `bulletin-batch-${job.id}.zip`; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); },
-      error: (e) => this.fail(e),
+      next: (blob) => {
+        startAcademicBlobDownload(blob, `bulletin-batch-${job.id}.zip`);
+        this.batchDownloadBusy.set(null);
+        this.notice.set({ ok: true, text: this.fr() ? 'Téléchargement lancé. Vérifiez le dossier Téléchargements de votre navigateur.' : 'Download started. Check your browser Downloads folder.' });
+      },
+      error: (e) => { this.batchDownloadBusy.set(null); this.fail(e); },
     });
   }
 
   protected downloadBatchClassPdf(job: BulletinBatchJobView): void {
+    if (this.batchDownloadBusy()) return;
+    this.batchDownloadBusy.set('PDF');
     this.api.downloadBulletinBatchClassPdf(job.id).subscribe({
-      next: (blob) => { const url = URL.createObjectURL(blob); const anchor = window.document.createElement('a'); anchor.href = url; anchor.download = `bulletins-classe-${job.id}.pdf`; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); },
-      error: (e) => this.fail(e),
+      next: (blob) => {
+        startAcademicBlobDownload(blob, `bulletins-classe-${job.id}.pdf`);
+        this.batchDownloadBusy.set(null);
+        this.notice.set({ ok: true, text: this.fr() ? 'Téléchargement lancé. Vérifiez le dossier Téléchargements de votre navigateur.' : 'Download started. Check your browser Downloads folder.' });
+      },
+      error: (e) => { this.batchDownloadBusy.set(null); this.fail(e); },
     });
   }
 
