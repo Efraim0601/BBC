@@ -782,8 +782,8 @@ public class ReportCardPdfService {
             String[] classLabels = secondary
                     ? (fr ? new String[]{"Moyenne de la classe","Rang","Nombre de moyennes","Taux de réussite","Minimum","Maximum"}
                     : new String[]{"Class average","Rank","Number passed","Success rate","Minimum","Maximum"})
-                    : (fr ? new String[]{"Moyenne de la classe","Nombre de moyennes","Taux de réussite","Minimum","Maximum",""}
-                    : new String[]{"Class average","Number passed","Success rate","Minimum","Maximum",""});
+                    : (fr ? new String[]{"Moyenne de la classe","Nombre de moyennes","Taux de réussite","Plus petite moyenne (PPM)","Plus grande moyenne (PGM)",""}
+                    : new String[]{"Class average","Number passed","Success rate","Lowest average","Highest average",""});
             String[] classValues = secondary
                     ? new String[]{stats == null ? "—" : number(stats.average()),
                     (b.rank() == null ? "—" : b.rank()) + " / " + b.classSize(),
