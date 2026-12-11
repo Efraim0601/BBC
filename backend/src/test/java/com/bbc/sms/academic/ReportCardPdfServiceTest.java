@@ -181,7 +181,7 @@ class ReportCardPdfServiceTest {
         try (PDDocument document = PDDocument.load(bytes)) {
             String text = new PDFTextStripper().getText(document);
             assertThat(text).contains("BULLETIN SCOLAIRE DU 1er TRIMESTRE", "Moyenne", "Total des notes",
-                    "Plus petite moyenne (PPM)", "Plus grande moyenne (PGM)");
+                    "CLASSE :", "CE2 A", "Plus petite moyenne (PPM)", "Plus grande moyenne (PGM)");
             assertThat(text).doesNotContain("COEF", "PONDERE", "120", "Rang");
         }
         writeQa("primary-term-fr-no-coefficients.pdf", bytes);
@@ -194,7 +194,7 @@ class ReportCardPdfServiceTest {
 
         try (PDDocument document = PDDocument.load(bytes)) {
             String text = flatText(document);
-            assertThat(text).contains("ANNUAL REPORT SHEET", "SCHOOL YEAR", "PUPIL ID:",
+            assertThat(text).contains("ANNUAL REPORT SHEET", "SCHOOL YEAR", "CLASS:", "Form I", "PUPIL ID:",
                     "Total marks", "PUPIL'S PERFORMANCE", "TEACHER'S OBSERVATIONS", "HEAD TEACHER",
                     "Lowest average", "Highest average");
             assertThat(text).doesNotContain("BULLETIN SCOLAIRE", "ANNÉE SCOLAIRE", "TOTAL DES NOTES",

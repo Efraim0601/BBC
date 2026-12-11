@@ -258,8 +258,10 @@ public class ReportCardPdfService {
             line(cs, LEFT, 649, RIGHT, 649, .35f);
             textFitted(cs, bold(), 6.5f, 48, 689, fr ? "NOM ET PRÉNOMS" : (secondary ? "NAME OF STUDENT" : "NAME OF PUPIL"), 88);
             textFitted(cs, bold(), 8, 142, 689, b.studentName(), 212);
-            textFitted(cs, bold(), 6.5f, 368, 689, fr ? "CLASSE" : "CLASS", 50);
-            textFitted(cs, bold(), 8, 424, 689, b.className(), 121);
+            // Keep the class label and value as one compact field, with an
+            // intentional small gap after the colon rather than two columns.
+            textFitted(cs, bold(), 7.5f, 368, 689, fr ? "CLASSE :" : "CLASS:", 40);
+            textFitted(cs, bold(), 8, 410, 689, safeText(b.className()), 135);
             textFitted(cs, normal(), 7, 48, 672, (fr ? "NÉ(E) LE / À : " : "BORN ON / AT: ") + student.birth(), 304);
             textFitted(cs, normal(), 7, 368, 672, (fr ? "MATRICULE : " : (secondary ? "STUDENT ID: " : "PUPIL ID: ")) + safeText(b.matricule()), 177);
             textFitted(cs, normal(), 7, 48, 655, (fr ? "SEXE : " : "GENDER: ") + student.sex()
