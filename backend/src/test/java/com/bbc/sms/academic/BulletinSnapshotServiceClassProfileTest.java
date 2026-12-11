@@ -10,19 +10,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BulletinSnapshotServiceClassProfileTest {
 
     @Test
-    void retainsCompletedPupilsWhenAnotherPupilLeavesSharedPacketAsDraft() {
+    void includesEveryPupilWhoseAverageCanBeCalculated() {
         assertThat(BulletinSnapshotService.eligibleForClassProfile(new BigDecimal("13.29"),
                 List.of("S1:MATH:GRADE_PACKET_DRAFT"))).isTrue();
         assertThat(BulletinSnapshotService.eligibleForClassProfile(new BigDecimal("13.29"),
                 List.of("S1:MATH:GRADE_PACKET_SUBMITTED"))).isTrue();
-    }
-
-    @Test
-    void excludesPupilsWithTheirOwnMissingMarksOrReturnedSheet() {
         assertThat(BulletinSnapshotService.eligibleForClassProfile(new BigDecimal("13.29"),
-                List.of("MATH:MISSING", "S1:MATH:GRADE_PACKET_DRAFT"))).isFalse();
+                List.of("MATH:MISSING", "S1:MATH:GRADE_PACKET_DRAFT"))).isTrue();
         assertThat(BulletinSnapshotService.eligibleForClassProfile(new BigDecimal("13.29"),
-                List.of("S1:MATH:GRADE_PACKET_RETURNED"))).isFalse();
+                List.of("S1:MATH:GRADE_PACKET_RETURNED"))).isTrue();
         assertThat(BulletinSnapshotService.eligibleForClassProfile(null, List.of())).isFalse();
     }
 }

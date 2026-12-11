@@ -1377,24 +1377,15 @@ public class BulletinSnapshotService {
     }
 
     /**
-     * Class-profile figures must be based on each pupil's own complete marks.
-     * A grade packet is shared by a whole class, though: while a teacher still
-     * has one pupil to finish, its DRAFT/SUBMITTED state used to add the same
-     * provisional blocker to every pupil and consequently made a perfectly
-     * valid class profile disappear from every report card. Those two packet
-     * states are workflow notices, not evidence that this particular pupil's
-     * marks are incomplete. All other blockers still exclude the pupil.
+     * The class profile represents the averages which are already calculable
+     * and visible on the report cards. A class may still have unfinished or
+     * returned subject sheets, but those workflow states must not erase the
+     * class average, pass rate, lowest average, or highest average from every
+     * pupil's report card. Individual ranks remain withheld until the pupil's
+     * own calculation has no blockers.
      */
     static boolean eligibleForClassProfile(BigDecimal average, List<String> blockers) {
-        if (average == null) return false;
-        return (blockers == null ? List.<String>of() : blockers).stream()
-                .allMatch(BulletinSnapshotService::isClassWideProvisionalPacketBlocker);
-    }
-
-    private static boolean isClassWideProvisionalPacketBlocker(String blocker) {
-        String code = blocker == null ? "" : blocker.trim().toUpperCase(Locale.ROOT);
-        return code.equals("GRADE_PACKET_DRAFT") || code.endsWith(":GRADE_PACKET_DRAFT")
-                || code.equals("GRADE_PACKET_SUBMITTED") || code.endsWith(":GRADE_PACKET_SUBMITTED");
+        return average != null;
     }
 
     private Calculation copyWithStats(Calculation source, Integer rank, int classSize, ClassStatsView stats) {
