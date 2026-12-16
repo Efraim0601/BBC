@@ -104,6 +104,25 @@ public final class AcademicCalculationEngine {
         return sequence(assessments);
     }
 
+    /**
+     * For a primary grid the weight is the points available for each component.
+     * Cancel that factor before division so 10/15 does not become a rounded
+     * intermediate that can push an exact 18/20 below the A+ threshold.
+     * Preserve the normal status handling and any custom weighting.
+     */
+    public static Result competenceSequence(List<AssessmentInput> assessments) {
+        Result result = sequence(assessments);
+        if (result.value() == null) return result;
+        BigDecimal points = BigDecimal.ZERO;
+        for (AssessmentInput input : assessments) {
+            if (input.status() != MarkStatus.SCORED) continue;
+            if (input.weight().compareTo(input.maxScore()) != 0) return result;
+            points = points.add(input.score());
+        }
+        BigDecimal mark = points.multiply(TWENTY).divide(result.denominator(), CALCULATION_SCALE, RoundingMode.HALF_UP);
+        return new Result(Product.SEQUENCE, mark, result.denominator(), result.blockers(), result.includedComponents());
+    }
+
     public static Result term(Result s1, Result s2, Result optionalComp) {
         return term(s1, BigDecimal.ONE, s2, BigDecimal.ONE, optionalComp, BigDecimal.ONE);
     }

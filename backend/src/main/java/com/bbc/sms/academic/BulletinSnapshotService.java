@@ -981,7 +981,9 @@ public class BulletinSnapshotService {
                 continue;
             }
             if (applicable.isEmpty() && secondaryEvidence.isEmpty()) addDistinct(blockers, subjectCode + ":ASSESSMENT_NOT_CONFIGURED");
-            AcademicCalculationEngine.Result result = AcademicCalculationEngine.sequence(inputs);
+            AcademicCalculationEngine.Result result = competences
+                    ? AcademicCalculationEngine.competenceSequence(inputs)
+                    : AcademicCalculationEngine.sequence(inputs);
             result.blockers().forEach(blocker -> addDistinct(blockers, subjectCode + ":" + blocker));
             BigDecimal mark = result.exempt() ? null : result.value();
             Subject subject = subjectForProgramme(subjectCode, profile.subsystem());

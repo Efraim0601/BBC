@@ -33,6 +33,14 @@ class ReportCardPdfServiceTest {
     @Mock SchoolClassRepository classes;
     @Mock JdbcTemplate jdbc;
 
+    @org.junit.jupiter.api.BeforeEach
+    void issueVerificationTokenForRenderedReports() {
+        when(jdbc.queryForObject(
+                org.mockito.ArgumentMatchers.contains("INSERT INTO report_card_verification"),
+                org.mockito.ArgumentMatchers.eq(UUID.class), org.mockito.ArgumentMatchers.any(Object[].class)))
+                .thenReturn(UUID.randomUUID());
+    }
+
     @Test
     void rendersSecondaryA4WithLongCompetencyEvidenceAndNoPhoto() throws Exception {
         UUID snapshotId = UUID.randomUUID();

@@ -10,6 +10,37 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class AcademicCalculationEngineTest {
     @Test
+    void competencePointsPreserveExactClassFiveGradeBoundary() {
+        Result first = competenceSequence(List.of(points(7, 10), points(12, 20), points(10, 15), points(3, 5)));
+        Result second = competenceSequence(List.of(points(10, 10), points(10, 20), points(10, 15), points(4, 5)));
+        assertThat(first.value()).isEqualByComparingTo("12.8");
+        assertThat(second.value()).isEqualByComparingTo("13.6");
+        Result maths = term(first, second, null);
+        assertThat(maths.value()).isEqualByComparingTo("13.2");
+        // 33/50 in maths and 273/290 from the other subjects.
+        BigDecimal total = maths.value().multiply(BigDecimal.valueOf(50)).add(BigDecimal.valueOf(273 * 20));
+        assertThat(total.divide(BigDecimal.valueOf(340))).isEqualByComparingTo("18");
+    }
+
+    @Test
+    void competenceSequenceKeepsExemptionsBlockersAndCustomWeights() {
+        AssessmentInput exempt = new AssessmentInput(null, null, null, MarkStatus.EXEMPT);
+        assertThat(competenceSequence(List.of(exempt)).exempt()).isTrue();
+        Result partial = competenceSequence(List.of(points(10, 15), exempt, points(5, 5),
+                new AssessmentInput(null, null, null, MarkStatus.MISSING)));
+        assertThat(partial.value()).isEqualByComparingTo("15");
+        assertThat(partial.denominator()).isEqualByComparingTo("20");
+        assertThat(partial.blockers()).containsExactly("assessment-4:MISSING");
+        List<AssessmentInput> custom = List.of(points(3, 5),
+                new AssessmentInput(BigDecimal.ONE, BigDecimal.TEN, BigDecimal.ONE, MarkStatus.SCORED));
+        assertThat(competenceSequence(custom)).isEqualTo(sequence(custom));
+    }
+
+    private static AssessmentInput points(int score, int max) {
+        return new AssessmentInput(BigDecimal.valueOf(score), BigDecimal.valueOf(max), BigDecimal.valueOf(max), MarkStatus.SCORED);
+    }
+
+    @Test
     void sequenceNormalizesMarksToTwentyAndExcludesExemptEvidence() {
         Result result = AcademicCalculationEngine.sequence(List.of(
                 new AssessmentInput(BigDecimal.valueOf(15), BigDecimal.valueOf(20), BigDecimal.ONE, MarkStatus.SCORED),
